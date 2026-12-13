@@ -7,9 +7,11 @@ import { ModeToggle } from '@/components/ui/mode-toggle'
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from "react"
 import axios from "axios"
-import { Activity, Archive, ChevronRight, ClipboardCheck, ClipboardList, DollarSign, HeartPulse, LayoutGrid, Package, Stethoscope, ShoppingCart, MessageSquare, Camera, LogOut, UserPlus } from "lucide-react"
+import { Activity, Archive, ChevronRight, ClipboardCheck, ClipboardList, DollarSign, HeartPulse, LayoutGrid, Package, Search, Stethoscope, ShoppingCart, MessageSquare, Camera, LogOut, UserPlus } from "lucide-react"
 import { Cart } from "../myComponents/subs/cart"
 import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { GlobalSearch } from "../myComponents/subs/GlobalSearch";
 import { SnapPrescription } from "../myComponents/subs/SnapPrescription";
 import { useAppContext } from "@/hooks/useAppContext";
 import { signOut, useSession } from "next-auth/react";
@@ -54,6 +56,8 @@ const Sidenav = () => {
     const brandTail = brandWord.slice(4);
     const brandSuffix = name.slice(brandWord.length);
     const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff");
+    const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
+    const searchStoreType = pathname.startsWith("/supermarket") ? "SUPERMARKET" : "PHARMACY";
     const isAdmin = session?.user?.role === "admin";
     const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff";
     const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff";
@@ -86,18 +90,20 @@ const Sidenav = () => {
             <SheetTrigger className="flex justify-center items-center text-[32px] text-accent p-2 hover:bg-accent/10 rounded-xl transition-all">
                 <CiMenuFries />
             </SheetTrigger>
-            <SheetContent side="left" className="flex min-h-0 flex-col w-[300px] sm:w-[400px] p-0 gap-0 border-r-0 bg-background shadow-2xl shadow-accent/30">
-                <SheetHeader className="relative shrink-0 overflow-hidden p-3 border-b border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20">
+            <SheetContent side="left" showCloseButton={false} className="flex min-h-0 flex-col w-[300px] sm:w-[400px] p-0 gap-0 border-r-0 bg-background shadow-2xl shadow-accent/30">
+                <SheetHeader className="relative shrink-0 overflow-hidden px-3 py-1.5 border-b border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20">
                     <div
                         aria-hidden="true"
                         className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                     />
-                    <SheetTitle className="relative z-10 flex items-center gap-2.5 text-left text-2xl font-black text-primary tracking-tighter italic">
-                        <AppLogo alt={name} className="m-2 h-10 w-10 shrink-0 overflow-visible" />
-                        <span className="whitespace-nowrap">
-                            <span className="text-accent-green">{brandLead}</span>
-                            <span className="text-accent-yellow">{brandTail}</span>
-                            {brandSuffix}
+                    <SheetTitle className="relative z-10 flex items-center gap-1 text-left text-2xl font-black text-primary tracking-tighter italic">
+                        <AppLogo alt={name} className="mx-2 my-1 h-16 w-16 shrink-0 overflow-visible" />
+                        <span className="flex min-w-0 flex-col whitespace-normal leading-tight">
+                            <span className="whitespace-nowrap">
+                                <span className="text-accent-green">{brandLead}</span>
+                                <span className="text-accent-yellow">{brandTail}</span>
+                            </span>
+                            <span className="text-lg">{brandSuffix.trim()}</span>
                         </span>
                     </SheetTitle>
                 </SheetHeader>
@@ -110,6 +116,29 @@ const Sidenav = () => {
                             className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                         />
                         <Cart className="relative z-10 flex-1" />
+                        {!inventoryMode && showSearch && (
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        aria-label="Open product search"
+                                        className="relative z-10 h-10 w-10 shrink-0 rounded-xl text-accent"
+                                    >
+                                        <Search className="h-5 w-5" />
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="w-11/12 translate-y-[-30vh] overflow-visible border-none bg-transparent p-0 shadow-none">
+                                    <DialogTitle className="sr-only">Search</DialogTitle>
+                                    <GlobalSearch
+                                        placeholder={searchStoreType === "SUPERMARKET" ? "Search supermarket products..." : "Search medications..."}
+                                        className="w-full"
+                                        storeType={searchStoreType}
+                                    />
+                                </DialogContent>
+                            </Dialog>
+                        )}
                         <Link 
                             href="/contact" 
                             onClick={closeSheet}

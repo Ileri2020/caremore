@@ -457,7 +457,7 @@ export const HeroBannerSection = () => {
                         transition={{
                           layout: { duration: 1.6, ease: [0.22, 1, 0.36, 1] },
                         }}
-                        className="hero-brand-underline inline-flex shrink-0 whitespace-nowrap font-roboto_mono text-3xl font-bold tracking-tighter /text-shadow-[-1px_-2px_3px_hsl(var(--accent)/0.4),_0_-5px_9px_hsl(var(--accent)/0.45)] sm:text-5xl md:text-5xl"
+                        className="hero-brand-underline inline-flex shrink-0 whitespace-nowrap font-roboto_mono text-4xl font-bold tracking-tighter text-shadow-md text-shadow-accent/55 sm:text-5xl sm:text-shadow-xl md:text-5xl md:text-shadow-2xl"
                       >
                         <motion.span
                           animate={{ scale: isWelcomePhase ? 1.22 : 1 }}
@@ -474,7 +474,7 @@ export const HeroBannerSection = () => {
                       aria-hidden={!isPharmacyVisible}
                       animate={{ opacity: isPharmacyVisible && !isWelcomePhase ? 1 : 0 }}
                       transition={{ duration: 0 }}
-                      className="font-roboto_mono font-semibold tracking-tighter whitespace-nowrap text-3xl sm:text-5xl md:text-5xl"
+                      className="font-roboto_mono font-semibold tracking-tighter whitespace-nowrap text-4xl sm:text-5xl md:text-5xl"
                     >
                       <span className="text-accent-green inline-block skew-x-12">Pharmacy</span>
                     </motion.span>
@@ -487,8 +487,8 @@ export const HeroBannerSection = () => {
               variants={heroIntroItemVariants}
               className="text-shadow-md text-shadow-foreground/25 sm:text-shadow-xl md:text-shadow-2xl text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl"
             >
-              Better health starts with{" "}
-              <span className="text-accent">the right essentials.</span>
+              <span className="block">Better health starts with</span>
+              <span className="block text-accent">the right essentials.</span>
             </motion.h1>
 
             <motion.p
@@ -522,14 +522,6 @@ export const HeroBannerSection = () => {
                 variant="outline"
                 className="gap-1.5 border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"
               >
-                <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-accent-green" />
-                Authentic products
-              </Badge>
-              <Separator orientation="vertical" className="hidden h-4 sm:block" />
-              <Badge
-                variant="outline"
-                className="gap-1.5 border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"
-              >
                 <HeartPulse aria-hidden="true" className="h-3.5 w-3.5 text-accent-green" />
                 Expert pharmacists
               </Badge>
@@ -546,22 +538,29 @@ export const HeroBannerSection = () => {
             {/* Clear routes into store, categories, and pharmacist support */}
             <motion.div
               variants={heroIntroItemVariants}
-              className="flex w-full max-w-sm flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
+              className="flex w-full max-w-sm flex-col items-center gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3"
             >
               <Button
                 asChild
-                className="h-11 w-full rounded-xl bg-accent px-6 font-semibold text-background shadow-[-7px_-7px_0_hsl(var(--accent)/0.28),-12px_-12px_24px_hsl(var(--foreground)/0.48),inset_2px_2px_0_hsl(var(--accent-foreground)/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-mint hover:shadow-[-9px_-9px_0_hsl(var(--accent)/0.34),-16px_-16px_30px_hsl(var(--foreground)/0.58),inset_2px_2px_0_hsl(var(--accent-foreground)/0.75)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-forest motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:max-w-[200px] sm:w-auto"
+                className="h-11 w-full max-w-[260px] rounded-xl bg-accent px-6 font-semibold text-background shadow-[-7px_-7px_0_hsl(var(--accent)/0.28),-12px_-12px_24px_hsl(var(--foreground)/0.48),inset_2px_2px_0_hsl(var(--accent-foreground)/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-mint hover:shadow-[-9px_-9px_0_hsl(var(--accent)/0.34),-16px_-16px_30px_hsl(var(--foreground)/0.58),inset_2px_2px_0_hsl(var(--accent-foreground)/0.75)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-forest motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:max-w-[200px]"
               >
                 <Link href="/store">
                   <span>Pharmacy</span>
-                  <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+                  <motion.span
+                    aria-hidden="true"
+                    className="ml-2 inline-flex"
+                    animate={prefersReducedMotion ? { x: 0 } : { x: [0, 5, 0] }}
+                    transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </motion.span>
                 </Link>
               </Button>
 
               <Button
                 asChild
                 variant="outline"
-                className="h-10 w-full flex-1 rounded-xl border-2 border-accent bg-transparent px-4 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:flex-none sm:text-sm"
+                className="h-10 w-full max-w-[260px] flex-1 rounded-xl border-2 border-accent bg-transparent px-4 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:max-w-none sm:flex-none sm:text-sm"
               >
                 <Link href="/supermarket">Supermarket</Link>
               </Button>
