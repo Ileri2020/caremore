@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { name, pharmacyPhoneNumbers } from "@/data/env";
 import { AppLogo } from "./AppLogo";
+import { CompactHeaderSearch } from "./CompactHeaderSearch";
 import landingimg from '@/public/pharmacist.png'
 import { RiseAndFadeText } from "./textctrl";
 import { GlobalSearch, SpecialOrderForm } from "./index";
@@ -293,8 +294,13 @@ export const HeroBannerSection = () => {
   const isBrandVisible =
     effectivePhase === "fade-in-center" ||
     effectivePhase === "slide-left" ||
-    effectivePhase === "brand-display";
+    effectivePhase === "brand-display" ||
+    effectivePhase === "fade-out-brand" ||
+    effectivePhase === "welcome-pulse" ||
+    effectivePhase === "welcome-lit" ||
+    effectivePhase === "welcome-slide-out";
   const isLogoCentered = effectivePhase === "fade-in-center";
+  const isLogoExiting = effectivePhase === "welcome-slide-out";
   const isWelcomePhase =
     effectivePhase === "fade-out-brand" ||
     effectivePhase === "welcome-pulse" ||
@@ -327,7 +333,8 @@ export const HeroBannerSection = () => {
           className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-gradient-to-br from-accent-secondary/5 via-accent-secondary/30 to-accent-secondary/50 dark:to-accent-secondary blur-3xl"
         />
 
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:py-12 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:items-center lg:gap-10">
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-8 sm:gap-6 sm:py-12 md:px-6 md:py-14">
+          <div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:items-center lg:gap-10">
           <motion.div
             initial={prefersReducedMotion ? false : "hidden"}
             animate="visible"
@@ -349,6 +356,8 @@ export const HeroBannerSection = () => {
                 Your health, our priority
               </span>
             </motion.div>
+
+            <CompactHeaderSearch className="max-w-2xl" />
 
             <div className="relative my-2 flex w-full items-center overflow-visible py-2 sm:my-3">
               {/* Invisible spacer preserves exact stage height with zero layout shift */}
@@ -378,7 +387,7 @@ export const HeroBannerSection = () => {
                 }
                 animate={{
                   left: isLogoCentered ? "50%" : "8px",
-                  x: isLogoCentered ? "-50%" : "0%",
+                  x: isLogoCentered ? "-50%" : isLogoExiting ? "-150%" : "0%",
                   y: "-50%",
                   opacity: isBrandVisible ? 1 : 0,
                   scale:
@@ -393,7 +402,9 @@ export const HeroBannerSection = () => {
                     ? { duration: 2.4, ease: "easeOut" }
                     : effectivePhase === "slide-left"
                       ? { duration: 2.0, ease: [0.22, 1, 0.36, 1] }
-                      : { duration: 1.4, ease: "easeInOut" }
+                      : isLogoExiting
+                        ? { duration: 1.3, ease: [0.4, 0, 1, 1] }
+                        : { duration: 1.4, ease: "easeInOut" }
                 }
                 className="absolute top-1/2 z-10 flex h-[120px] w-[120px] shrink-0 items-center justify-center sm:h-20 sm:w-20 md:h-24 md:w-24"
               >
@@ -632,6 +643,7 @@ export const HeroBannerSection = () => {
               </Badge>
             </Card>
           </motion.aside>
+          </div>
         </div>
       </div>
       <ContactPouch />

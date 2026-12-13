@@ -1,4 +1,3 @@
-import { CompactHeaderSearch } from "@/components/myComponents/subs/CompactHeaderSearch";
 import { HeroBannerSection } from "@/components/myComponents/subs/hero";
 import { HomeHealthConcernsSection } from "@/components/myComponents/subs/HomeHealthConcernsSection";
 import {
@@ -15,7 +14,6 @@ import { name } from "@/data/env";
 export default function Home() {
   return (
     <main aria-label={name} className="bg-background text-foreground w-screen overflow-x-clip overflow-y-scroll">
-      <CompactHeaderSearch />
       <HeroBannerSection />
       <HomeHealthConcernsSection />
       <HomeCategoriesSection />

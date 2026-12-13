@@ -93,7 +93,7 @@ const Sidenav = () => {
                         className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                     />
                     <SheetTitle className="relative z-10 flex items-center gap-2.5 text-left text-2xl font-black text-primary tracking-tighter italic">
-                        <AppLogo alt={name} className="m-2 h-8 w-8 shrink-0 overflow-visible" />
+                        <AppLogo alt={name} className="m-2 h-10 w-10 shrink-0 overflow-visible" />
                         <span className="whitespace-nowrap">
                             <span className="text-accent-green">{brandLead}</span>
                             <span className="text-accent-yellow">{brandTail}</span>

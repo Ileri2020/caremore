@@ -112,7 +112,7 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
   return (
     <section
       aria-label={`Search ${name}`}
-      className={cn("mx-auto w-full max-w-screen-sm bg-background text-foreground", className)}
+      className={cn("mx-auto w-full max-w-screen-sm bg-transparent text-foreground", className)}
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-3 md:px-6 md:py-4">
         {/* Search row: full-width pale green-gray field (~48px tall, 12px radius) */}
@@ -120,7 +120,7 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
           <form
             role="search"
             onSubmit={handleSubmit}
-            className="flex h-12 w-full shadow-md shadow-accent/60 items-center rounded-xl border border-border bg-primary/5 text-foreground transition-colors focus-within:border-primary focus-within:bg-background focus-within:ring-1 focus-within:ring-ring"
+            className="flex h-12 w-full items-center rounded-xl border border-border bg-transparent text-foreground shadow-md shadow-accent/60 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-ring"
           >
             <Search
               aria-hidden="true"
@@ -142,7 +142,7 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
               }}
               placeholder="Search medicines, vitamins, healthcare products…"
               aria-label={`Search ${name} products`}
-              className="h-full w-full flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none md:text-base"
+              className="h-full w-full flex-1 rounded-lg bg-white px-3 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none md:text-base"
             />
 
             <div className="flex shrink-0 items-center gap-0.5 pr-1.5">
