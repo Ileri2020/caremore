@@ -1,0 +1,69 @@
+// export const serveraddr ="http://localhost:8000"   
+export const serveraddr ="https://servesucco.onrender.com"
+
+// App Name & Branding
+export const name = "Caremore Pharmacy"
+export const companyName = "Caremore Pharmacy LTD"
+export const formerBusinessName = "Feature Stack Pharmacy"
+export const preferredSocialHandle = "@futuremedpharmacy"
+export const pharmacyTagline = "Your neighbourhood pharmacy"
+export const appNameUpper = name.toUpperCase()
+export const appNameLower = name.toLowerCase()
+export const appSlug = appNameLower.replace(/[^a-z0-9]+/g, "")
+export const appKebab = name
+  .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-")
+  .replace(/^-|-$/g, "")
+
+// App Domains & URLs
+export const appDomain = "healthcliquecare.com"
+export const appOrigin = `https://${appDomain}`
+export const appUrl = `${appOrigin}/`
+export const appDisplayDomain = `www.${appDomain}`
+export const appLogoUrl = "/app-logo.webp"
+export const appLogoLayers = {
+  circle: "/logo-circle.webp",
+  drug: "/logo-drug.webp",
+} as const
+export const appSymbolLogoUrl = "/futuremed-pharmacy-symbol.svg"
+export const localUrl = "http://localhost:3000"
+export const localHttpsUrl = "https://localhost:3000"
+export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
+
+// Contact & Social
+export const supportEmail = "futuremedpharmacy@gmail.com"
+export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
+export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
+export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`
+export const productPriceMarkup = 1.3
+export const deliveryPricePerKm = 70
+export const pharmacyPhoneNumbers = [
+  { display: "0806 957 6788", tel: "+2348069576788", whatsapp: "2348069576788" },
+  { display: "0912 291 2923", tel: "+2349122912923", whatsapp: "2349122912923" },
+] as const
+export const pharmacyWhatsappNumber = pharmacyPhoneNumbers[0].whatsapp
+export const pharmacyOpeningHours = [
+  { days: "Monday to Saturday", hours: "8am to 10pm" },
+  { days: "Sunday", hours: "2pm to 9pm" },
+] as const
+export const instagramUrl = "https://www.instagram.com/healthclique_specialties?utm_source=qr"
+export const socials = [
+  { icon: "linkedin", path: "https://www.linkedin.com/in/ololade-adepoju-0501b9284" },
+  { icon: "facebook", path: "https://www.facebook.com/profile.php?id=100075397718948" },
+  { icon: "whatsapp", path: `https://wa.me/${pharmacyWhatsappNumber}` },
+  { icon: "instagram", path: "https://www.instagram.com/adepoju1481?igsh=cTI4dGFzODgyd3Jy" },
+  { icon: "email", path: `mailto:${supportEmail}` },
+] as const;
+
+export const SEO_CONFIG = {
+  description: "Professional care, honest advice, and genuine products at fair prices.",
+  fullName: name,
+  name,
+  slogan: pharmacyTagline,
+}
+
+export const SYSTEM_CONFIG = {
+  redirectAfterSignIn: "/dashboard/uploads",
+  redirectAfterSignUp: "/dashboard/uploads",
+}
