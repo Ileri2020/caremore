@@ -61,6 +61,7 @@ body {
   .hero-brand-underline {
     position: relative;
     display: inline-block;
+    isolation: isolate;
   }
 
   .hero-brand-underline::after {
@@ -68,9 +69,10 @@ body {
     right: 0;
     bottom: -0.12em;
     left: 0;
-    height: 0.07em;
+    height: 0.14em;
     border-radius: 9999px;
     background: linear-gradient(90deg, hsl(var(--accent-green)), hsl(var(--accent-yellow)));
+    z-index: 0;
     box-shadow:
       0 -3px 5px hsl(var(--foreground) / 0.75),
       0 -8px 14px hsl(var(--foreground) / 0.6);

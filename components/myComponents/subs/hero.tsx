@@ -443,10 +443,10 @@ export const HeroBannerSection = () => {
                           x: isWelcomePhase ? 0 : -8,
                         }}
                         transition={{
-                          opacity: { duration: 0.7, delay: isWelcomePhase ? 0.25 : 0 },
-                          width: { duration: 1.6, ease: [0.22, 1, 0.36, 1] },
-                          marginRight: { duration: 1.6, ease: [0.22, 1, 0.36, 1] },
-                          x: { duration: 1.6, ease: [0.22, 1, 0.36, 1] },
+                          opacity: { duration: 1.1, delay: isWelcomePhase ? 0.25 : 0 },
+                          width: { duration: 3.2, ease: [0.55, 0, 0.45, 1] },
+                          marginRight: { duration: 3.2, ease: [0.55, 0, 0.45, 1] },
+                          x: { duration: 3.2, ease: [0.55, 0, 0.45, 1] },
                         }}
                         className="inline-block shrink-0 overflow-hidden whitespace-nowrap font-roboto_mono text-2xl font-extrabold tracking-tight sm:text-4xl md:text-4xl"
                       >
@@ -457,13 +457,13 @@ export const HeroBannerSection = () => {
                         transition={{
                           layout: { duration: 1.6, ease: [0.22, 1, 0.36, 1] },
                         }}
-                        className="hero-brand-underline inline-flex shrink-0 whitespace-nowrap font-roboto_mono text-4xl font-bold tracking-tighter text-shadow-md text-shadow-accent/55 sm:text-5xl sm:text-shadow-xl md:text-5xl md:text-shadow-2xl"
+                        className="hero-brand-underline inline-flex shrink-0 whitespace-nowrap font-roboto_mono text-4xl font-bold tracking-tighter text-shadow-md text-shadow-white/40 dark:text-shadow-black/40 sm:text-5xl sm:text-shadow-xl md:text-5xl md:text-shadow-2xl"
                       >
                         <motion.span
                           animate={{ scale: isWelcomePhase ? 1.22 : 1 }}
                           style={{ transformOrigin: "left center" }}
                           transition={{ duration: 1.4, ease: "easeOut" }}
-                          className="inline-flex origin-left"
+                          className="relative z-10 inline-flex origin-left"
                         >
                           <span className="text-accent-green">{brandLead}</span>
                           {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
@@ -538,11 +538,11 @@ export const HeroBannerSection = () => {
             {/* Clear routes into store, categories, and pharmacist support */}
             <motion.div
               variants={heroIntroItemVariants}
-              className="flex w-full max-w-sm flex-col items-center gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3"
+              className="flex w-full flex-col items-stretch gap-2.5 pt-2 md:max-w-sm md:flex-row md:items-center md:gap-3"
             >
               <Button
                 asChild
-                className="h-11 w-full max-w-[260px] rounded-xl bg-accent px-6 font-semibold text-background shadow-[-7px_-7px_0_hsl(var(--accent)/0.28),-12px_-12px_24px_hsl(var(--foreground)/0.48),inset_2px_2px_0_hsl(var(--accent-foreground)/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-mint hover:shadow-[-9px_-9px_0_hsl(var(--accent)/0.34),-16px_-16px_30px_hsl(var(--foreground)/0.58),inset_2px_2px_0_hsl(var(--accent-foreground)/0.75)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-forest motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:max-w-[200px]"
+                className="h-11 w-full rounded-xl bg-accent p-2 font-semibold text-background shadow-[-7px_-7px_0_hsl(var(--accent)/0.28),-12px_-12px_24px_hsl(var(--foreground)/0.48),inset_2px_2px_0_hsl(var(--accent-foreground)/0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-mint hover:shadow-[-9px_-9px_0_hsl(var(--accent)/0.34),-16px_-16px_30px_hsl(var(--foreground)/0.58),inset_2px_2px_0_hsl(var(--accent-foreground)/0.75)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-forest motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-auto md:max-w-[200px] md:px-6"
               >
                 <Link href="/store">
                   <span>Pharmacy</span>
@@ -560,7 +560,7 @@ export const HeroBannerSection = () => {
               <Button
                 asChild
                 variant="outline"
-                className="h-10 w-full max-w-[260px] flex-1 rounded-xl border-2 border-accent bg-transparent px-4 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:max-w-none sm:flex-none sm:text-sm"
+                className="h-10 w-full rounded-xl border-2 border-accent bg-transparent p-2 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-auto md:flex-none md:px-4 md:text-sm"
               >
                 <Link href="/supermarket">Supermarket</Link>
               </Button>

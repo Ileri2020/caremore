@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import {
-  Search,
   Mic,
   Camera,
   X,
@@ -115,17 +114,12 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
       className={cn("mx-auto w-full max-w-screen-sm bg-transparent text-foreground", className)}
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-3 md:px-6 md:py-4">
-        {/* Search row: full-width pale green-gray field (~48px tall, 12px radius) */}
         <div ref={containerRef} className="relative w-full">
           <form
             role="search"
             onSubmit={handleSubmit}
             className="flex h-12 w-full items-center rounded-xl border border-border bg-transparent text-foreground shadow-md shadow-accent/60 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-ring"
           >
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none ml-3.5 h-5 w-5 shrink-0 text-muted-foreground"
-            />
             <input
               ref={inputRef}
               type="text"
@@ -142,7 +136,7 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
               }}
               placeholder="Search medicines, vitamins, healthcare products…"
               aria-label={`Search ${name} products`}
-              className="h-full w-full flex-1 rounded-lg bg-white px-3 text-sm text-slate-950 placeholder:text-slate-500 focus:outline-none md:text-base"
+              className="h-full w-full flex-1 rounded-lg bg-transparent px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none md:text-base"
             />
 
             <div className="flex shrink-0 items-center gap-0.5 pr-1.5">
