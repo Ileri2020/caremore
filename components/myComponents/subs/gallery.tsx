@@ -74,10 +74,17 @@ if (loading) {
               <div className="flex flex-col flex-1 /justify-between items-center text-center p-5 max-w-md md:self-end">
                 <div className="flex flex-1 flex-col justify-center items-center">
                   <div className="text-lg font-semibold text-accent">{stock.name}</div>
-                  <div className="text-xl font-bold text-foreground/80 mb-2">₦ {dynamicPrice.toLocaleString()}</div>
+                  <div className="text-xl font-bold text-foreground/80 mb-2">
+                    {dynamicPrice > 0 ? `₦ ${dynamicPrice.toLocaleString()}` : "Price pending"}
+                  </div>
                   <div className="text-2xl font-dance max-h-32 md:max-h-none overflow-auto md:overscroll-none hi">{stock.description}</div>
                 </div>
-                <Button onClick={() => cart(stock.name, stockId, stock.price, stock.img)} className="relative max-w-[220px] text-3xl //text-accent border-2 font-semibold rounded-md px-20  hover:bg-accent/10 hover:border-2 hover:border-accent hover:text-accent"><CiShoppingCart /></Button>
+                <Button
+                  disabled={dynamicPrice <= 0}
+                  aria-label={`Add ${stock.name} to cart`}
+                  onClick={() => cart(stock.name, stockId, dynamicPrice, stock.img)}
+                  className="relative max-w-[220px] text-3xl //text-accent border-2 font-semibold rounded-md px-20 hover:bg-accent/10 hover:border-2 hover:border-accent hover:text-accent"
+                ><CiShoppingCart /></Button>
               </div>
             </div>
           );

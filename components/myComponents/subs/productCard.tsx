@@ -35,6 +35,7 @@ import {
 import ProductForm from "@/prisma/forms/ProductForm";
 import axios from "axios";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { getProductImageFallback, getProductImageSource } from "@/lib/product-image";
 
 type ProductCardProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -65,7 +66,8 @@ export function ProductCard({
   const [isHovered, setIsHovered] = React.useState(false);
   const [isAddingToCart, setIsAddingToCart] = React.useState(false);
   const [isInWishlist, setIsInWishlist] = React.useState(false);
-  const hasBasePrice = Number.isFinite(Number(product?.price)) && Number(product.price) > 0;
+  const currentPrice = getProductPrice(product);
+  const hasBasePrice = Number.isFinite(currentPrice) && currentPrice > 0;
 
   React.useEffect(() => {
     if (product?.id) {
@@ -88,7 +90,7 @@ export function ProductCard({
     if (onAddToCart) {
       setIsAddingToCart(true);
       setTimeout(() => {
-        onAddToCart(product);
+        onAddToCart({ ...product, price: currentPrice });
         setIsAddingToCart(false);
       }, 600);
     }
@@ -136,10 +138,10 @@ export function ProductCard({
   /**
    * Safe Data Access
    */
-  const currentPrice = getProductPrice(product);
   const inStock = typeof product.inStock === 'boolean' ? product.inStock : isProductInStock(product);
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
-  const image = product?.images?.[0] || appLogoUrl;
+  const image = getProductImageSource(product, appLogoUrl);
+  const imageFallback = getProductImageFallback(product, appLogoUrl);
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
@@ -161,7 +163,7 @@ export function ProductCard({
     return product.averageRating || 0; 
   }, [product]);
 
-  const hasDiscount = showDiscount && !isPrescription && (product.discount ?? 0) > 0;
+  const hasDiscount = showDiscount && hasBasePrice && !isPrescription && (product.discount ?? 0) > 0;
   const discountPercent = hasDiscount ? product.discount : 0;
   const originalPrice = displayPrice;
   const discountedPrice = hasDiscount
@@ -316,7 +318,7 @@ export function ProductCard({
             <AppLogoFallbackImage
               alt={product?.name || "Product"}
               src={image}
-              fallbackSrc={appLogoUrl}
+              fallbackSrc={imageFallback}
               className={cn(
                 "object-cover w-full h-full transition-transform duration-300 ease-in-out",
                 isHovered ? "scale-105" : "scale-100"
@@ -390,7 +392,7 @@ export function ProductCard({
 
                   <div className="mt-2 flex items-center flex-wrap gap-1.5">
                     <span className="font-medium text-foreground">
-                      ₦{formatPrice(discountedPrice)}
+                      {hasBasePrice ? `₦${formatPrice(discountedPrice)}` : "Price pending"}
                     </span>
                     {hasDiscount && (
                       <span className="text-sm text-muted-foreground line-through">
@@ -431,7 +433,7 @@ export function ProductCard({
                           ) : (
                             <ShoppingCart className="h-4 w-4" />
                           )}
-                          {hasBasePrice ? "Add to Cart" : "Price unavailable"}
+                          {hasBasePrice ? "Add to Cart" : "Price pending"}
                         </>
                       )}
                     </Button>
@@ -474,7 +476,7 @@ export function ProductCard({
                         ) : (
                           <ShoppingCart className="h-4 w-4" />
                         )}
-                        {hasBasePrice ? "Add to Cart" : "Price unavailable"}
+                        {hasBasePrice ? "Add to Cart" : "Price pending"}
                       </>
                     )}
                   </Button>
@@ -487,7 +489,7 @@ export function ProductCard({
                 <div className="flex w-full items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="font-medium text-foreground">
-                      ₦{formatPrice(discountedPrice)}
+                      {hasBasePrice ? `₦${formatPrice(discountedPrice)}` : "Price pending"}
                     </span>
                     {hasDiscount && (
                       <span className="text-sm text-muted-foreground line-through">
@@ -498,7 +500,7 @@ export function ProductCard({
                   <Button
                     className="h-8 w-8 rounded-full"
                     disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
-                    title={!isControlled && !hasBasePrice ? "Price unavailable" : "Add to cart"}
+                    title={!isControlled && !hasBasePrice ? "Price pending" : "Add to cart"}
                     onClick={(e) => {
                       if (isControlled) {
                         e.preventDefault();

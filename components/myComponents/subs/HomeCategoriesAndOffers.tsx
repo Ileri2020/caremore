@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
 import Autoplay from "embla-carousel-autoplay";
@@ -30,13 +30,17 @@ import FeaturedProductForm from "@/prisma/forms/FeaturedProductForm";
 import { ProductCard } from "./productCard";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 import { appLogoUrl } from "@/data/env";
+import { getProductPrice } from "@/lib/stock-pricing";
+import { getProductImageUrls } from "@/lib/product-image";
 
-async function getCategories() {
-  const res = await fetch(`/api/dbhandler?model=category`);
+type CategoryStoreType = "PHARMACY" | "SUPERMARKET";
+
+async function getCategories(storeType: CategoryStoreType) {
+  const res = await fetch(`/api/dbhandler?model=category&storeType=${storeType}&limit=500`);
   if (!res.ok) return [];
   const categories = await res.json();
   return categories.map((cat: any) => {
-    const productImages = cat.products?.flatMap((p: any) => p.images || []).filter(Boolean).slice(0, 3) || [];
+    const productImages = cat.products?.map((p: any) => getProductImageUrls(p)[0]).filter(Boolean).slice(0, 3) || [];
     const images = productImages.length > 0 ? productImages : [cat.image || appLogoUrl];
 
     return {
@@ -45,6 +49,7 @@ async function getCategories() {
       name: cat.name,
       description: cat.description || "",
       productCount: cat._count?.products || 0,
+      storeType,
     };
   });
 }
@@ -54,7 +59,13 @@ const CategoryCard = ({
   isAdmin,
   onRefresh,
 }: {
-  category: any;
+  category: {
+    id: string;
+    name: string;
+    images: string[];
+    productCount: number;
+    storeType: CategoryStoreType;
+  };
   isAdmin: boolean;
   onRefresh: () => void;
 }) => {
@@ -119,7 +130,7 @@ const CategoryCard = ({
         </div>
       )}
       <Link
-        href={`/store?category=${encodeURIComponent(category.name)}`}
+        href={`${category.storeType === "SUPERMARKET" ? "/supermarket" : "/store"}?category=${encodeURIComponent(category.name)}`}
         className="relative z-10 flex h-full flex-col"
       >
         <div className="relative aspect-square overflow-hidden bg-white">
@@ -150,29 +161,38 @@ const CategoryCard = ({
 
 export function HomeCategoriesSection() {
   const { user } = useAppContext();
-  const [categories, setCategories] = useState<any[]>([]);
+  const [pharmacyCategories, setPharmacyCategories] = useState<any[]>([]);
+  const [supermarketCategories, setSupermarketCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
   const isAdmin = user?.role === "admin" || user?.role === "staff";
   const autoplay1 = useRef(Autoplay({ delay: 3000, stopOnInteraction: false }));
   const autoplay2 = useRef(Autoplay({ delay: 3000, stopOnInteraction: false }));
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     setLoading(true);
-    const cats = await getCategories();
-    const activeCats = isAdmin ? cats : cats.filter((c: any) => c.productCount > 0);
-    setCategories(activeCats);
-    setLoading(false);
-  };
+    try {
+      const [pharmacyCats, supermarketCats] = await Promise.all([
+        getCategories("PHARMACY"),
+        getCategories("SUPERMARKET"),
+      ]);
+      const visibleCategories = (cats: any[]) =>
+        isAdmin ? cats : cats.filter((category) => category.productCount > 0);
+      setPharmacyCategories(visibleCategories(pharmacyCats));
+      setSupermarketCategories(visibleCategories(supermarketCats));
+    } finally {
+      setLoading(false);
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
-  const carouselCategories = categories.slice(0, 20);
-  const midPoint = Math.ceil(carouselCategories.length / 2);
-  const topRow = carouselCategories.slice(0, midPoint);
-  const bottomRow = carouselCategories.slice(midPoint);
+  const initialPharmacyCategories = pharmacyCategories.slice(0, 20);
+  const initialSupermarketCategories = supermarketCategories.slice(0, 20);
+  const hasMoreCategories =
+    pharmacyCategories.length > 20 || supermarketCategories.length > 20;
 
   return (
     <section className="relative overflow-hidden bg-muted/30 py-10 md:py-14">
@@ -215,65 +235,85 @@ export function HomeCategoriesSection() {
             ))}
           </div>
         ) : showAll ? (
-          <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
-            {categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                isAdmin={isAdmin}
-                onRefresh={fetchCategories}
-              />
+          <div className="mt-6 space-y-8">
+            {[
+              { title: "Pharmacy Categories", categories: pharmacyCategories },
+              { title: "Supermarket Categories", categories: supermarketCategories },
+            ].map(({ title, categories: storeCategories }) => (
+              storeCategories.length > 0 && (
+                <section key={title} aria-label={title}>
+                  <h3 className="mb-4 text-xl font-semibold text-foreground">{title}</h3>
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
+                    {storeCategories.map((category) => (
+                      <CategoryCard
+                        key={`${category.storeType}-${category.id}`}
+                        category={category}
+                        isAdmin={isAdmin}
+                        onRefresh={fetchCategories}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )
             ))}
           </div>
         ) : (
           <>
             <div className="space-y-6">
-              <Carousel
-                opts={{ align: "start", loop: true }}
-                plugins={[autoplay1.current]}
-                className="w-full"
-              >
-                <CarouselContent className="-ml-4 py-2">
-                  {topRow.map((category) => (
-                    <CarouselItem
-                      key={category.id}
-                      className="basis-1/2 pl-4 sm:basis-1/3 md:basis-1/4 lg:basis-1/6"
-                    >
-                      <CategoryCard
-                        category={category}
-                        isAdmin={isAdmin}
-                        onRefresh={fetchCategories}
-                      />
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-              </Carousel>
+              {pharmacyCategories.length > 0 && (
+                <section aria-label="Pharmacy Categories" className="space-y-3">
+                  <h3 className="text-lg font-semibold text-foreground">Pharmacy Categories</h3>
+                  <Carousel
+                    opts={{ align: "start", loop: true }}
+                    plugins={[autoplay1.current]}
+                    className="w-full"
+                  >
+                    <CarouselContent className="-ml-4 py-2">
+                      {initialPharmacyCategories.map((category) => (
+                        <CarouselItem
+                          key={`${category.storeType}-${category.id}`}
+                          className="basis-1/2 pl-4 sm:basis-1/3 md:basis-1/4 lg:basis-1/6"
+                        >
+                          <CategoryCard
+                            category={category}
+                            isAdmin={isAdmin}
+                            onRefresh={fetchCategories}
+                          />
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                  </Carousel>
+                </section>
+              )}
 
-              {bottomRow.length > 0 && (
-                <Carousel
-                  opts={{ align: "start", loop: true }}
-                  plugins={[autoplay2.current]}
-                  className="w-full"
-                >
-                  <CarouselContent className="-ml-4 py-2">
-                    {bottomRow.map((category) => (
-                      <CarouselItem
-                        key={category.id}
-                        className="basis-1/2 pl-4 sm:basis-1/3 md:basis-1/4 lg:basis-1/6"
-                      >
-                        <CategoryCard
-                          category={category}
-                          isAdmin={isAdmin}
-                          onRefresh={fetchCategories}
-                        />
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                </Carousel>
+              {supermarketCategories.length > 0 && (
+                <section aria-label="Supermarket Categories" className="space-y-3">
+                  <h3 className="text-lg font-semibold text-foreground">Supermarket Categories</h3>
+                  <Carousel
+                    opts={{ align: "start", loop: true }}
+                    plugins={[autoplay2.current]}
+                    className="w-full"
+                  >
+                    <CarouselContent className="-ml-4 py-2">
+                      {initialSupermarketCategories.map((category) => (
+                        <CarouselItem
+                          key={`${category.storeType}-${category.id}`}
+                          className="basis-1/2 pl-4 sm:basis-1/3 md:basis-1/4 lg:basis-1/6"
+                        >
+                          <CategoryCard
+                            category={category}
+                            isAdmin={isAdmin}
+                            onRefresh={fetchCategories}
+                          />
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                  </Carousel>
+                </section>
               )}
             </div>
 
-            {categories.length > 20 && (
+            {hasMoreCategories && (
               <div className="mt-8 flex justify-center">
                 <Button variant="outline" onClick={() => setShowAll(true)}>
                   See All Categories
@@ -324,7 +364,7 @@ export function HomeOffersSection() {
           return Array.isArray(products) ? products[0] : null;
         }));
         featuredCategories = categoryProducts
-          .filter((product: any) => product?.id && Number(product.price) > 0)
+          .filter((product: any) => product?.id && getProductPrice(product) > 0)
           .map((product: any) => ({
             ...product,
             categoryName: product.category?.name || "Featured Offer",
@@ -422,7 +462,7 @@ export function HomeOffersSection() {
                         rating: 5,
                         categoryName: product.categoryName || product.category?.name || "Pharmacy",
                       }}
-                      onAddToCart={() => handleAddToCart(product)}
+                      onAddToCart={(selectedProduct) => handleAddToCart(selectedProduct)}
                     />
                   </CarouselItem>
                 ))}

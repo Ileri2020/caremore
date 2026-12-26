@@ -163,6 +163,7 @@ export const SnapPrescription = ({
                 name: product.name,
                 price: product.price,
                 images: product.images,
+                thumbnailUrls: product.thumbnailUrls,
                 category: product.category,
               },
               product.requestedQuantity || 1,

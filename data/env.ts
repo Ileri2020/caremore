@@ -4,6 +4,7 @@ export const serveraddr ="https://servesucco.onrender.com"
 // App Name & Branding
 export const name = "Caremore Pharmacy"
 export const companyName = "Caremore Pharmacy LTD"
+export const supermarketName = name.replace(/ Pharmacy$/, " Supermarket")
 export const formerBusinessName = "Feature Stack Pharmacy"
 export const preferredSocialHandle = "@futuremedpharmacy"
 export const pharmacyTagline = "Your neighbourhood pharmacy"
@@ -25,6 +26,8 @@ export const appLogoUrl = "/app-logo.webp"
 export const appLogoLayers = {
   circle: "/logo-circle.webp",
   drug: "/logo-drug.webp",
+  lightCircle: "/logo-circle-light.webp",
+  lightDrug: "/logo-drug-light.webp",
 } as const
 export const appSymbolLogoUrl = "/futuremed-pharmacy-symbol.svg"
 export const localUrl = "http://localhost:3000"
@@ -32,26 +35,30 @@ export const localHttpsUrl = "https://localhost:3000"
 export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
 // Contact & Social
-export const supportEmail = "futuremedpharmacy@gmail.com"
+export const pharmacyNeighborhood = "Awoyaya"
 export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
 export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
 export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`
 export const productPriceMarkup = 1.3
 export const deliveryPricePerKm = 70
+export const supportEmail = "caremorepharmacy1@gmail.com"
 export const pharmacyPhoneNumbers = [
-  { display: "0806 957 6788", tel: "+2348069576788", whatsapp: "2348069576788" },
-  { display: "0912 291 2923", tel: "+2349122912923", whatsapp: "2349122912923" },
+  { display: "0805 468 5586", tel: "+2348054685586", whatsapp: "2348054685586" },
 ] as const
 export const pharmacyWhatsappNumber = pharmacyPhoneNumbers[0].whatsapp
+export const pharmacyWhatsappUrl = "https://wa.me/message/OR3EAANYQV6FH1"
+export const pharmacyWebsiteUrl = "https://www.caremorepharmacy.com"
+export const pharmacyWebsiteDomain = new URL(pharmacyWebsiteUrl).host
 export const pharmacyOpeningHours = [
   { days: "Monday to Saturday", hours: "8am to 10pm" },
   { days: "Sunday", hours: "2pm to 9pm" },
 ] as const
+export const facebookUrl = "https://www.facebook.com/share/199X1DTWGw/"
 export const instagramUrl = "https://www.instagram.com/healthclique_specialties?utm_source=qr"
 export const socials = [
   { icon: "linkedin", path: "https://www.linkedin.com/in/ololade-adepoju-0501b9284" },
-  { icon: "facebook", path: "https://www.facebook.com/profile.php?id=100075397718948" },
-  { icon: "whatsapp", path: `https://wa.me/${pharmacyWhatsappNumber}` },
+  { icon: "facebook", path: facebookUrl },
+  { icon: "whatsapp", path: pharmacyWhatsappUrl },
   { icon: "instagram", path: "https://www.instagram.com/adepoju1481?igsh=cTI4dGFzODgyd3Jy" },
   { icon: "email", path: `mailto:${supportEmail}` },
 ] as const;

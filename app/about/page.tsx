@@ -1,17 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Image from "next/image";
 import {
   Activity,
   Clock3,
   HeartPulse,
-  Mail,
-  MapPin,
   MessageCircle,
   Pill,
-  Phone,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Users,
 } from "lucide-react";
@@ -21,50 +18,59 @@ import {
   name,
   pharmacyAddress,
   pharmacyMapUrl,
+  pharmacyNeighborhood,
   pharmacyOpeningHours,
   pharmacyPhoneNumbers,
+  pharmacyTagline,
+  pharmacyWebsiteDomain,
+  pharmacyWhatsappUrl,
   supportEmail,
 } from "@/data/env";
 
 const services = [
   {
-    icon: <HeartPulse className="h-6 w-6 text-primary" />,
-    title: "FutureMed Weight Loss Clinic",
-    description: "Pharmacist-led weight loss support with consultations and follow-up.",
-  },
-  {
-    icon: <Sparkles className="h-6 w-6 text-primary" />,
-    title: "Authentic skincare and beauty",
-    description: "Genuine Korean skincare sourced from Korea and UK skincare sourced from the UK, with pharmacist advice.",
-  },
-  {
     icon: <Pill className="h-6 w-6 text-primary" />,
-    title: "Medicines",
-    description: "Prescription and over-the-counter medicines, with professional pharmacy support.",
-  },
-  {
-    icon: <MessageCircle className="h-6 w-6 text-primary" />,
-    title: "Free pharmacist advice",
-    description: "Speak with our pharmacy team for clear, friendly guidance.",
+    title: "Sourcing and supply",
+    description: "We source rare medicines and supply medicines, medical devices, and vaccines to individuals, hospitals, and other health-related institutions.",
   },
   {
     icon: <Activity className="h-6 w-6 text-primary" />,
-    title: "Health checks",
-    description: "Blood pressure and blood sugar checks.",
+    title: "Vaccination services",
+    description: "Vaccinations for adults and children, including travel vaccines. Available vaccines include hepatitis A and B, typhoid, chickenpox, cholera, measles, and rotavirus.",
   },
   {
     icon: <Stethoscope className="h-6 w-6 text-primary" />,
-    title: "Rapid tests",
-    description: "Rapid tests for malaria, H. pylori, and more.",
+    title: "Point-of-care rapid tests",
+    description: "Rapid testing is available for malaria, typhoid, H. pylori, hepatitis B, tuberculosis, sexually transmitted infections, HIV, and more.",
+  },
+  {
+    icon: <MessageCircle className="h-6 w-6 text-primary" />,
+    title: "Medication therapy management",
+    description: "Personalized medication reviews and counselling help identify duplication, interactions, and adverse reactions; support adherence; monitor treatment; and guide follow-up or referrals.",
+  },
+  {
+    icon: <ShieldCheck className="h-6 w-6 text-primary" />,
+    title: "HMO fulfilment centre",
+    description: "Collect medications approved by your HMO. Our partner HMOs include Wella Health, Famasi Africa, and LASHMA (Lagos State).",
+  },
+  {
+    icon: <HeartPulse className="h-6 w-6 text-primary" />,
+    title: "Online ordering and delivery",
+    description: `Order through ${pharmacyWebsiteDomain} or WhatsApp at ${pharmacyPhoneNumbers[0].display}, with door-to-door delivery.`,
+  },
+  {
+    icon: <Users className="h-6 w-6 text-primary" />,
+    title: "Sponsored community outreach",
+    description: "We partner with cooperatives, churches, mosques, community organizations, and estates to organize and deliver medical outreach.",
   },
 ];
 
 const reasons = [
-  "A weight loss clinic run by pharmacists, with consultations and follow-up.",
-  "Genuine Korean and UK skincare sourced directly from their countries of origin.",
-  "Open late until 10pm Monday to Saturday, and open on Sundays.",
-  "Fair prices and a friendly team that lives locally.",
-  "Pharmacy leadership with UK clinical and prescribing experience.",
+  "Medicine and medical-supply sourcing for individuals and health institutions.",
+  "Adult, child, and travel vaccination services.",
+  "Point-of-care rapid testing and pharmacist-led medication counselling.",
+  "Medication collection through partner HMO plans.",
+  "Online ordering, door-to-door delivery, and community health outreach.",
 ];
 
 export default function About() {
@@ -79,11 +85,11 @@ export default function About() {
         >
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">{companyName}</p>
           <h1 className="text-4xl font-black tracking-tight text-foreground md:text-5xl">
-            Your neighbourhood pharmacy
+            {pharmacyTagline}
           </h1>
           <p className="text-lg leading-relaxed text-muted-foreground">
-            {name} is a pharmacist-led community pharmacy in Awoyaya, offering professional care,
-            honest advice, and genuine products at fair prices.
+            {name} is a pharmacist-led community pharmacy in {pharmacyNeighborhood}, offering professional care,
+            medicine sourcing, vaccination, rapid testing, and medication therapy support.
           </p>
           <p className="text-sm text-muted-foreground">Formerly {formerBusinessName}</p>
         </motion.header>
@@ -91,20 +97,19 @@ export default function About() {
         <section className="grid gap-6 md:grid-cols-2">
           <article className="rounded-2xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-8">
             <Users className="mb-4 h-8 w-8 text-primary" />
-            <h2 className="mb-3 text-2xl font-bold">About FutureMed</h2>
+            <h2 className="mb-3 text-2xl font-bold">About {name}</h2>
             <p className="leading-relaxed text-muted-foreground">
-              We serve individuals and families in Awoyaya and nearby communities with friendly,
-              pharmacist-led support. Our team is here for everyday pharmacy needs, health checks,
-              rapid tests, and trusted advice.
+              We serve individuals, families, hospitals, and other health-related institutions in {pharmacyNeighborhood}
+              and nearby communities. Our pharmacy team supports medicine sourcing, vaccination, rapid testing,
+              medication reviews, and HMO prescription fulfilment.
             </p>
           </article>
           <article className="rounded-2xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-8">
             <ShieldCheck className="mb-4 h-8 w-8 text-primary" />
             <h2 className="mb-3 text-2xl font-bold">Our promise</h2>
             <p className="leading-relaxed text-muted-foreground">
-              We want people to come to us first for professional care, honest advice, and genuine
-              products—whether they visit our Awoyaya pharmacy or, soon, order online for delivery
-              across Lagos.
+              {name} brings professional pharmacy services closer to our community through clear medication
+              guidance, online ordering, door-to-door delivery, and outreach with local organizations.
             </p>
           </article>
         </section>
@@ -113,7 +118,7 @@ export default function About() {
           <div className="mx-auto max-w-2xl space-y-2 text-center">
             <h2 id="services-heading" className="text-3xl font-bold">How we can help</h2>
             <p className="text-muted-foreground">
-              Practical pharmacy care and wellness services, delivered with professional guidance.
+              Pharmacy and community health services for individuals, families, and healthcare providers.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -156,7 +161,7 @@ export default function About() {
         <section aria-labelledby="visit-heading" className="rounded-2xl border bg-background p-6 shadow-sm md:p-8">
           <div className="mb-6">
             <h2 id="visit-heading" className="text-2xl font-bold">Visit or contact us</h2>
-            <p className="mt-2 text-muted-foreground">We look forward to welcoming you to our Awoyaya pharmacy.</p>
+            <p className="mt-2 text-muted-foreground">We look forward to welcoming you to our {pharmacyNeighborhood} pharmacy.</p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-4">
@@ -164,33 +169,44 @@ export default function About() {
                 href={pharmacyMapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`Find ${name} at ${pharmacyAddress}`}
                 className="flex items-start gap-3 hover:text-primary"
               >
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <Image src="/contact-icons/address.svg" alt="" width={20} height={20} className="mt-0.5 h-5 w-5 shrink-0" />
                 <span>{pharmacyAddress}</span>
               </a>
-              <a href={`mailto:${supportEmail}`} className="flex items-center gap-3 hover:text-primary">
-                <Mail className="h-5 w-5 shrink-0 text-primary" />
+              <a
+                href={`mailto:${supportEmail}`}
+                aria-label={`Email ${name} at ${supportEmail}`}
+                title={supportEmail}
+                className="flex items-center gap-3 hover:text-primary"
+              >
+                <Image src="/contact-icons/email.png" alt="" width={24} height={24} className="h-6 w-6 shrink-0 object-contain" />
                 <span>{supportEmail}</span>
               </a>
-              {/* {pharmacyPhoneNumbers.map((phone) => (
-                <a key={phone.tel} href={`tel:${phone.tel}`} className="flex items-center gap-3 hover:text-primary">
-                  <Phone className="h-5 w-5 shrink-0 text-primary" />
-                  <span>{phone.display}</span>
-                </a>
-              ))} */}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-3">
                 {pharmacyPhoneNumbers.map((phone) => (
-                  <a
-                    key={phone.whatsapp}
-                    href={`https://wa.me/${phone.whatsapp}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition hover:bg-primary/90"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    WhatsApp {phone.display}
-                  </a>
+                  <div key={phone.tel} className="flex items-center gap-2">
+                    <a
+                      href={`tel:${phone.tel}`}
+                      aria-label={`Call ${name} at ${phone.display}`}
+                      title={`Call ${phone.display}`}
+                      className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Image src="/contact-icons/phone.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+                    </a>
+                    <span>{phone.display}</span>
+                    <a
+                      href={pharmacyWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`WhatsApp ${name} at ${phone.display}`}
+                      title={`WhatsApp ${phone.display}`}
+                      className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Image src="/contact-icons/whatsapp.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+                    </a>
+                  </div>
                 ))}
               </div>
             </div>

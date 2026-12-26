@@ -10,6 +10,8 @@ import { toast } from "sonner"
 import { HeartPulse, Loader2, MessageCircle, ShoppingCart } from "lucide-react"
 import { getProductPrice, formatPrice } from "@/lib/stock-pricing"
 import { appLogoUrl } from "@/data/env"
+import { getProductImageFallback, getProductImageSource } from "@/lib/product-image"
+import { AppLogoFallbackImage } from "@/components/myComponents/subs/AppLogoFallbackImage"
 
 const Description = () => {
   const [product, setProduct] = useState<any>(null);
@@ -54,7 +56,7 @@ const Description = () => {
         toast.error("This product cannot be purchased until a price is set.");
         return;
       }
-      addItem(product, 1);
+      addItem({ ...product, price: purchasePrice }, 1);
       toast.success(`${product.name} added to cart`);
     }
   };
@@ -119,10 +121,11 @@ const Description = () => {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         {/* Product Image */}
         <div className="relative aspect-square overflow-hidden rounded-3xl border bg-white p-8 shadow-sm">
-          <img
-            src={product.images?.[0] || appLogoUrl}
+          <AppLogoFallbackImage
+            src={getProductImageSource(product, appLogoUrl)}
             alt={product.name}
             className="h-full w-full object-contain"
+            fallbackSrc={getProductImageFallback(product, appLogoUrl)}
           />
         </div>
 
@@ -136,7 +139,7 @@ const Description = () => {
           </div>
 
           <div className="text-3xl font-black text-foreground">
-            ₦ {formatPrice(getProductPrice(product))}
+            {canPurchase ? `₦ ${formatPrice(purchasePrice)}` : "Price pending"}
           </div>
 
           {/* Product Specifications */}
@@ -192,7 +195,7 @@ const Description = () => {
               className="flex-1 gap-2 rounded-xl h-14 text-lg"
             >
               <ShoppingCart className="h-5 w-5" />
-              {canPurchase ? "Add to Cart" : "Price unavailable"}
+              {canPurchase ? "Add to Cart" : "Price pending"}
             </Button>
             <Button size="lg" variant="outline" className="flex-1 gap-2 rounded-xl h-14 text-lg border-2">
               <MessageCircle className="h-5 w-5 text-green-500" />

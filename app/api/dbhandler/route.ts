@@ -8,6 +8,7 @@ import cloudinary from "cloudinary";
 import { auth } from "@/auth";
 import { appLogoUrl } from "@/data/env";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
+import { getProductImageSource } from "@/lib/product-image";
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -21,6 +22,7 @@ function getProductCardSelect(relations: string[] = ["category", "brand", "stock
     name: true,
     price: true,
     images: true,
+    thumbnailUrls: true,
     regulatoryClassification: true,
     requiresPrescription: true,
     form: true,
@@ -37,7 +39,15 @@ function getProductCardSelect(relations: string[] = ["category", "brand", "stock
   }
   if (requestedRelations.has("stock")) {
     select.stock = {
-      select: { addedQuantity: true, costPerProduct: true, pricePerProduct: true, createdAt: true },
+      select: {
+        addedQuantity: true,
+        costPerProduct: true,
+        costPrice: true,
+        pcsCostPrice: true,
+        pricePerProduct: true,
+        pcsSalesPrice: true,
+        createdAt: true,
+      },
     };
   }
   if (requestedRelations.has("activeIngredients")) {
@@ -277,7 +287,10 @@ export async function GET(req: NextRequest) {
           ? doc.productIds.map((pid: any) => pid?.$oid || (typeof pid === "string" ? pid : "")).filter(Boolean)
           : [];
         const packProducts = orderedIds.map((pid) => productMap.get(pid)).filter(Boolean) as any[];
-        const fallbackImage = packProducts.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] || appLogoUrl;
+        const fallbackImage = getProductImageSource(
+          packProducts.find((product) => getProductImageSource(product)) ?? null,
+          appLogoUrl
+        );
 
         return {
           id: packId,
@@ -304,66 +317,78 @@ export async function GET(req: NextRequest) {
 
   if (model === "healthConcern" && searchParams.get("summary") === "true") {
     try {
+      const requestedStoreType = searchParams.get("storeType")?.toUpperCase();
+      const storeType = requestedStoreType || "PHARMACY";
+      if (!["PHARMACY", "SUPERMARKET", "ALL"].includes(storeType)) {
+        return NextResponse.json({ error: "Invalid product store type." }, { status: 400 });
+      }
+
+      const productWhere: any = {
+        ...(storeType === "ALL" ? {} : { storeType }),
+        OR: [
+          { images: { isEmpty: false } },
+          { thumbnailUrls: { isEmpty: false } },
+        ],
+        requiresPrescription: false,
+        regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+      };
       const [concernMap, productDocs] = await Promise.all([
         getCategoryHealthConcernMap(),
         prisma.product.findMany({
-          where: {
-            images: { isEmpty: false },
-            price: { gt: 0 },
-            requiresPrescription: false,
-            regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+          where: productWhere,
+          select: {
+            id: true,
+            categoryId: true,
+            images: true,
+            thumbnailUrls: true,
+            productCategoryLinks: { select: { categoryId: true } },
           },
-          select: { id: true, categoryId: true, images: true },
           orderBy: { createdAt: "desc" },
-          take: 1500,
+          take: 5000,
         }),
       ]);
 
-      const productsByCategory = new Map<string, string[]>();
-      const productCountByCategory = new Map<string, number>();
+      const concernBuckets = new Map<
+        string,
+        { name: string; images: string[]; productIds: Set<string> }
+      >();
 
-      for (const prod of productDocs) {
-        const cid = prod.categoryId;
-        const firstImg = Array.isArray(prod.images) ? prod.images[0] : "";
-        productCountByCategory.set(cid, (productCountByCategory.get(cid) || 0) + 1);
-        if (firstImg) {
-          if (!productsByCategory.has(cid)) productsByCategory.set(cid, []);
-          const existing = productsByCategory.get(cid)!;
-          if (existing.length < 12 && !existing.includes(firstImg)) {
-            existing.push(firstImg);
-          }
-        }
-      }
-
-      const concernBuckets = new Map<string, { name: string; images: string[]; productCount: number }>();
-
-      for (const [categoryId, concerns] of concernMap.entries()) {
-        const catImgs = productsByCategory.get(categoryId) || [];
-        const catProdCount = productCountByCategory.get(categoryId) || 0;
-        if (catImgs.length === 0) continue;
+      for (const product of productDocs) {
+        const image = getProductImageSource(product);
+        const categoryIds = new Set([
+          product.categoryId,
+          ...product.productCategoryLinks.map((link) => link.categoryId),
+        ]);
+        const concerns = new Set(
+          Array.from(categoryIds).flatMap((categoryId) => concernMap.get(categoryId) || [])
+        );
 
         for (const rawConcern of concerns) {
           const key = rawConcern.trim().toLowerCase();
           if (!key) continue;
+
           if (!concernBuckets.has(key)) {
             concernBuckets.set(key, {
               name: formatConcernLabel(key),
               images: [],
-              productCount: 0,
+              productIds: new Set(),
             });
           }
+
           const bucket = concernBuckets.get(key)!;
-          bucket.productCount += catProdCount;
-          for (const img of catImgs) {
-            if (bucket.images.length < 3 && !bucket.images.includes(img)) {
-              bucket.images.push(img);
-            }
+          bucket.productIds.add(product.id);
+          if (image && bucket.images.length < 3 && !bucket.images.includes(image)) {
+            bucket.images.push(image);
           }
         }
       }
 
       const summaries = Array.from(concernBuckets.values())
-        .filter((item) => item.images.length > 0)
+        .map(({ productIds, ...concern }) => ({
+          ...concern,
+          productCount: productIds.size,
+        }))
+        .filter((item) => item.images.length > 0 && item.productCount > 0)
         .sort((a, b) => {
           if (b.images.length !== a.images.length) return b.images.length - a.images.length;
           return b.productCount - a.productCount;
@@ -479,7 +504,19 @@ export async function GET(req: NextRequest) {
                 product: {
                   include: {
                     category: true,
-                    stock: !minimal,
+                    stock: minimal
+                      ? {
+                          select: {
+                            addedQuantity: true,
+                            costPerProduct: true,
+                            costPrice: true,
+                            pcsCostPrice: true,
+                            pricePerProduct: true,
+                            pcsSalesPrice: true,
+                            createdAt: true,
+                          },
+                        }
+                      : true,
                     reviews: false // Never load reviews for lists
                   }
                 }
@@ -507,6 +544,15 @@ export async function GET(req: NextRequest) {
       }
 
       if (model === "category") {
+        const storeTypeFilter = searchParams.get("storeType")?.toUpperCase();
+        if (
+          storeTypeFilter &&
+          storeTypeFilter !== "PHARMACY" &&
+          storeTypeFilter !== "SUPERMARKET"
+        ) {
+          return NextResponse.json({ error: "Invalid category store type." }, { status: 400 });
+        }
+        const storeTypeWhere = storeTypeFilter ? { storeType: storeTypeFilter } : {};
         const [cats, concernMap] = await Promise.all([
           prisma.category.findMany({
             take: limit,
@@ -514,20 +560,44 @@ export async function GET(req: NextRequest) {
             include: { 
               products: {
                 where: {
+                  ...storeTypeWhere,
                   requiresPrescription: false,
                   regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
                 },
                 take: 3,
-                select: { images: true },
+                select: { images: true, thumbnailUrls: true },
               },
-              _count: { select: { products: true } }
+              productCategoryLinks: {
+                where: {
+                  product: {
+                    ...storeTypeWhere,
+                    requiresPrescription: false,
+                    regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+                  },
+                },
+                take: 3,
+                include: { product: { select: { images: true, thumbnailUrls: true } } },
+              },
+              _count: {
+                select: {
+                  products: storeTypeFilter ? { where: storeTypeWhere } : true,
+                  productCategoryLinks: storeTypeFilter
+                    ? { where: { product: storeTypeWhere } }
+                    : true,
+                },
+              }
             }
           }),
           getCategoryHealthConcernMap(),
         ]);
         return NextResponse.json(
-          cats.map((cat) => ({
+          cats.map(({ productCategoryLinks, _count, ...cat }) => ({
             ...cat,
+            products: [
+              ...cat.products,
+              ...productCategoryLinks.map((link) => link.product),
+            ].slice(0, 3),
+            _count: { products: _count.products + _count.productCategoryLinks },
             healthConcern: concernMap.get(cat.id) ?? [],
           }))
         );
@@ -552,12 +622,7 @@ export async function GET(req: NextRequest) {
         if (storeType === "SUPERMARKET") {
           where.storeType = "SUPERMARKET";
         } else if (storeType === "PHARMACY") {
-          andClauses.push({
-            OR: [
-              { storeType: "PHARMACY" },
-              { storeType: { isSet: false } },
-            ],
-          });
+          where.storeType = "PHARMACY";
         }
         if (!isStaff || picker) where.regulatoryClassification = { not: "Controlled Medicine" };
         if (idsParam) {
@@ -565,14 +630,32 @@ export async function GET(req: NextRequest) {
           if (ids.length > 0) where.id = { in: ids };
         }
         if (brand) where.brand = { name: { equals: brand.trim(), mode: 'insensitive' } };
-        if (categoryId) where.categoryId = categoryId;
-        if (categoryName) where.category = { name: { equals: categoryName.trim(), mode: 'insensitive' } };
+        if (categoryId) {
+          andClauses.push({
+            OR: [
+              { categoryId },
+              { productCategoryLinks: { some: { categoryId } } },
+            ],
+          });
+        }
+        if (categoryName) {
+          const categoryNameFilter = { equals: categoryName.trim(), mode: "insensitive" as const };
+          andClauses.push({
+            OR: [
+              { category: { name: categoryNameFilter } },
+              { productCategoryLinks: { some: { category: { name: categoryNameFilter } } } },
+            ],
+          });
+        }
         if (concern) {
           const concernCatIds = await findCategoryIdsByHealthConcern(concern.trim());
           andClauses.push({
             OR: [
               { category: { name: { equals: concern.trim(), mode: 'insensitive' } } },
               ...(concernCatIds.length > 0 ? [{ categoryId: { in: concernCatIds } }] : []),
+              ...(concernCatIds.length > 0
+                ? [{ productCategoryLinks: { some: { categoryId: { in: concernCatIds } } } }]
+                : []),
             ],
           });
         }
@@ -606,25 +689,51 @@ export async function GET(req: NextRequest) {
               { description: { contains: searchQuery, mode: 'insensitive' } },
               { brand: { name: { contains: searchQuery, mode: 'insensitive' } } },
               { category: { name: { contains: searchQuery, mode: 'insensitive' } } },
+              { productCategoryLinks: { some: { category: { name: { contains: searchQuery, mode: 'insensitive' } } } } },
               { activeIngredients: { some: { name: { contains: searchQuery, mode: 'insensitive' } } } },
               ...(matchedHealthConcernCatIds.length > 0
-                ? [{ categoryId: { in: matchedHealthConcernCatIds } }]
+                ? [
+                    { categoryId: { in: matchedHealthConcernCatIds } },
+                    { productCategoryLinks: { some: { categoryId: { in: matchedHealthConcernCatIds } } } },
+                  ]
                 : []),
             ],
           });
         }
 
+        if (searchParams.get("requireImages") === "true") {
+          andClauses.push({
+            OR: [
+              { images: { isEmpty: false } },
+              { thumbnailUrls: { isEmpty: false } },
+            ],
+          });
+        }
+        if (searchParams.get("requirePrice") === "true") {
+          andClauses.push({
+            OR: [
+              { price: { gt: 0 } },
+              {
+                stock: {
+                  some: {
+                    addedQuantity: { gt: 0 },
+                    OR: [
+                      { pcsSalesPrice: { gt: 0 } },
+                      { pricePerProduct: { gt: 0 } },
+                      { pcsCostPrice: { gt: 0 } },
+                      { costPrice: { gt: 0 } },
+                      { costPerProduct: { gt: 0 } },
+                    ],
+                  },
+                },
+              },
+            ],
+          });
+        }
         if (andClauses.length === 1) {
           Object.assign(where, andClauses[0]);
         } else if (andClauses.length > 1) {
           where.AND = andClauses;
-        }
-
-        if (searchParams.get("requireImages") === "true") {
-          where.images = { isEmpty: false };
-        }
-        if (searchParams.get("requirePrice") === "true") {
-          where.price = { gt: 0 };
         }
 
         const include: any = {};
@@ -639,6 +748,17 @@ export async function GET(req: NextRequest) {
           include.bulkPrices = true;
         } else {
           include.category = true;
+          include.stock = {
+            select: {
+              addedQuantity: true,
+              costPerProduct: true,
+              costPrice: true,
+              pcsCostPrice: true,
+              pricePerProduct: true,
+              pcsSalesPrice: true,
+              createdAt: true,
+            },
+          };
         }
 
         const query = {
@@ -668,14 +788,15 @@ export async function GET(req: NextRequest) {
         const [cats, concernMap] = await Promise.all([
           prisma.category.findMany({
             take: limit,
-            include: { _count: { select: { products: true } } },
+            include: { _count: { select: { products: true, productCategoryLinks: true } } },
             orderBy: { name: 'asc' }
           }),
           getCategoryHealthConcernMap(),
         ]);
         return NextResponse.json(
-          cats.map((cat) => ({
+          cats.map(({ _count, ...cat }) => ({
             ...cat,
+            _count: { products: _count.products + _count.productCategoryLinks },
             healthConcern: concernMap.get(cat.id) ?? [],
           }))
         );

@@ -19,6 +19,8 @@ import Similar from "@/components/myComponents/subs/similar"
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { appLogoUrl, pharmacyWhatsappNumber } from "@/data/env";
+import { getProductImageFallback, getProductImageSource, getProductImageUrls } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "@/components/myComponents/subs/AppLogoFallbackImage";
 
 const Description = () => {
   const [product, setProduct] = useState<any>(null);
@@ -34,7 +36,7 @@ const Description = () => {
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
-  const purchasePrice = Number(product?.price);
+  const purchasePrice = product ? getProductPrice(product) : 0;
   const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
   const whatsappNumber = pharmacyWhatsappNumber;
@@ -58,7 +60,7 @@ const Description = () => {
         const simRes = await fetch(simUrl);
         const allProds = await simRes.json();
         const filtered = allProds
-          .filter((p: any) => p.id !== id && p.price > 0 && p.images && p.images.length > 0)
+          .filter((p: any) => p.id !== id && getProductPrice(p) > 0 && getProductImageUrls(p).length > 0)
           .sort(() => 0.5 - Math.random())
           .slice(0, 10);
         setSimilarProducts(filtered);
@@ -75,7 +77,7 @@ const Description = () => {
 
   const handleAddToCart = () => {
     if (product) {
-      const basePrice = product.price;
+      const basePrice = getProductPrice(product);
       if (!Number.isFinite(Number(basePrice)) || Number(basePrice) <= 0) {
         toast.error("This product cannot be purchased until a price is set.");
         return;
@@ -183,10 +185,11 @@ const Description = () => {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         {/* Product Image */}
         <div className="relative aspect-square overflow-hidden rounded-3xl border bg-white p-8 shadow-sm">
-          <img
-            src={product.images?.[0] || appLogoUrl}
+          <AppLogoFallbackImage
+            src={getProductImageSource(product, appLogoUrl)}
             alt={product.name}
             className="h-full w-full object-contain"
+            fallbackSrc={getProductImageFallback(product, appLogoUrl)}
           />
         </div>
 
@@ -229,7 +232,7 @@ const Description = () => {
 
           <div className="flex items-baseline gap-3">
             <span className="text-4xl font-black text-foreground">
-                ₦ {formatPrice(getProductPrice(product))}
+                {canPurchase ? `₦ ${formatPrice(purchasePrice)}` : "Price pending"}
             </span>
           </div>
 
@@ -283,7 +286,7 @@ const Description = () => {
                   className="w-full gap-2 rounded-xl h-14 text-lg"
                 >
                   <ShoppingCart className="h-5 w-5" />
-                  {canPurchase ? "Add to Cart" : "Price unavailable"}
+                  {canPurchase ? "Add to Cart" : "Price pending"}
                 </Button>
             )}
           </div>

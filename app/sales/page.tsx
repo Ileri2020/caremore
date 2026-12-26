@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { Eye, EyeOff, Minus, Plus, Printer, RotateCcw, Save, ScanLine, Search, ShoppingCart, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
+import { name } from "@/data/env"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -13,6 +14,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt } from "@/lib/sales-receipts"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import MultiSalesPage from "../multisales/page"
 
 type CatalogPricing = {
   costPrice?: number
@@ -54,7 +57,7 @@ const parseNonNegativeNumber = (value: string) => {
   return Number.isFinite(num) && num >= 0 ? num : 0
 }
 
-export default function QuickSalesPage() {
+function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
   const router = useRouter()
 
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date())
@@ -100,6 +103,7 @@ export default function QuickSalesPage() {
       if (savedPref === "false") {
         setShowRemainingStock(false)
       }
+
     } catch {
       // Ignore localStorage unavailability
     }
@@ -147,13 +151,6 @@ export default function QuickSalesPage() {
           })
         }
 
-        const catalogProductList: string[] = Array.isArray(catalogJson?.productNames)
-          ? catalogJson.productNames
-          : []
-        const mergedUniqueNames = Array.from(
-          new Set([...dbNames, ...catalogProductList].map((name) => String(name || "").trim()).filter(Boolean))
-        ).sort((a, b) => a.localeCompare(b))
-
         const availLookup: Record<string, AvailabilityItem> = {}
         if (Array.isArray(availabilityJson)) {
           availabilityJson.forEach((entry: AvailabilityItem) => {
@@ -161,6 +158,20 @@ export default function QuickSalesPage() {
             if (key) availLookup[key] = entry
           })
         }
+
+        const catalogProductList: string[] = Array.isArray(catalogJson?.productNames)
+          ? catalogJson.productNames
+          : []
+        const mergedUniqueNames = Array.from(
+          new Set([...dbNames, ...catalogProductList].map((name) => String(name || "").trim()).filter(Boolean))
+        )
+          .filter((name) => (availLookup[name.toLowerCase()]?.availablePieces ?? 0) > 0)
+          .sort((a, b) => a.localeCompare(b))
+        dbBarcodeMap.forEach((names, barcode) => {
+          const availableNames = names.filter((name) => (availLookup[name.toLowerCase()]?.availablePieces ?? 0) > 0)
+          if (availableNames.length) dbBarcodeMap.set(barcode, availableNames)
+          else dbBarcodeMap.delete(barcode)
+        })
 
         setCatalogPrices(dbPriceMap)
         setBarcodeProductMap(dbBarcodeMap)
@@ -356,6 +367,23 @@ export default function QuickSalesPage() {
     const canonicalName = validProductMap.get(selectedProduct.toLowerCase())!
     const pricing = getProductPrices(canonicalName)
     const unitPrice = pricing.salePrice
+    const availablePieces = availabilityMap[canonicalName.toLowerCase()]?.availablePieces ?? 0
+    const alreadyOrdered = orderItems
+      .filter((item) => item.productName.toLowerCase() === canonicalName.toLowerCase())
+      .reduce((sum, item) => sum + item.quantity, 0)
+
+    if (availablePieces <= 0) {
+      toast.error(`"${canonicalName}" must be stocked before it can be sold.`)
+      return
+    }
+    if (alreadyOrdered + selectedQuantity > availablePieces) {
+      toast.error(`Only ${Math.max(0, availablePieces - alreadyOrdered)} pieces of "${canonicalName}" are available.`)
+      return
+    }
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      toast.error(`"${canonicalName}" needs a sale price before it can be sold.`)
+      return
+    }
 
     setOrderItems((prev) => {
       const existingIndex = prev.findIndex((item) => item.productName.toLowerCase() === canonicalName.toLowerCase())
@@ -537,16 +565,14 @@ export default function QuickSalesPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/30 to-accent/35 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-12 h-36 w-36 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent-secondary/30 blur-3xl" />
         <div className="relative z-10">
-          <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-primary">FutureMed · Point of sale</p>
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-primary">{name} · Point of sale</p>
           <h1 className="text-3xl font-black tracking-tight text-foreground">Quick sales</h1>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
             Choose a catalog product, set a price and quantity, then save a customer receipt.
           </p>
         </div>
         <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/multisales" className="border-accent/30 bg-background/70 hover:bg-accent/10">Multisales</Link>
-          </Button>
+          <Button variant="outline" onClick={onOpenMulti} className="border-accent/30 bg-background/70 hover:bg-accent/10">Multi sales</Button>
           <Button
             variant="outline"
             onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}
@@ -1164,5 +1190,23 @@ export default function QuickSalesPage() {
         </Card>
       )}
     </div>
+  )
+}
+
+export default function SalesPage() {
+  const [salesMode, setSalesMode] = useState<"quick" | "multi">("quick")
+  return (
+    <Tabs value={salesMode} onValueChange={(value) => setSalesMode(value as "quick" | "multi")} className="space-y-4">
+      <TabsList className="grid w-full max-w-md grid-cols-2">
+        <TabsTrigger value="quick">Quick Sales</TabsTrigger>
+        <TabsTrigger value="multi">Multi Sales</TabsTrigger>
+      </TabsList>
+      <TabsContent value="quick" forceMount className="data-[state=inactive]:hidden">
+        <QuickSalesContent onOpenMulti={() => setSalesMode("multi")} />
+      </TabsContent>
+      <TabsContent value="multi" forceMount className="data-[state=inactive]:hidden">
+        <MultiSalesPage />
+      </TabsContent>
+    </Tabs>
   )
 }

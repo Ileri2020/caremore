@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Tables, TableColumn, TableRow } from "@/components/myComponents/tables"
+import { StockProductImageDialog } from "@/components/myComponents/subs/StockProductImageDialog"
 import { toast } from "sonner"
 import { Check, Loader2, X } from "lucide-react"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const stockColumns: TableColumn[] = [
   { key: "sn", label: "S/N", type: "number", required: true, className: "w-10" },
@@ -99,23 +101,54 @@ const StockPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get("edit")
+  const [entryMode, setEntryMode] = useState<"quick" | "multi">("quick")
   const { data: session, status } = useSession()
   const isAdmin = session?.user?.role === "admin"
   const [companyName, setCompanyName] = useState("")
   const [repName, setRepName] = useState("")
   const [amountPaid, setAmountPaid] = useState("")
   const [cachedProducts, setCachedProducts] = useState<InventoryProductName[]>([])
+  const [productImages, setProductImages] = useState<Record<string, string>>({})
   const [loadingProducts, setLoadingProducts] = useState(false)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const [focusRowIndex, setFocusRowIndex] = useState<number | undefined>(undefined)
   const [companies, setCompanies] = useState<Array<{ companyName: string; repName: string }>>([])
   const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false)
   const [savedStockPricing, setSavedStockPricing] = useState<Record<string, SavedStockPricing>>({})
+  const visibleRows = entryMode === "quick" ? tableRows.slice(0, 1) : tableRows
+
+  useEffect(() => {
+    if (editId) setEntryMode("multi")
+  }, [editId])
 
   const productNames = useMemo(
     () => cachedProducts,
     [cachedProducts]
   )
+
+  const tableColumns = useMemo<TableColumn[]>(() => [
+    ...stockColumns,
+    {
+      key: "productImage",
+      label: "Photo",
+      type: "text",
+      className: "w-16 min-w-16",
+      renderCell: (row) => {
+        const productName = typeof row.productName === "string" ? row.productName.trim() : ""
+        const key = productName.replace(/\s+/g, " ").toLowerCase()
+        return (
+          <StockProductImageDialog
+            productName={productName}
+            imageUrl={productImages[key]}
+            onImageSaved={(imageUrl) => {
+              setCachedProducts((current) => Array.from(new Set([...current, productName])).sort((a, b) => a.localeCompare(b)))
+              setProductImages((current) => ({ ...current, [key]: imageUrl }))
+            }}
+          />
+        )
+      },
+    },
+  ], [productImages])
 
   useEffect(() => {
     loadInventoryProducts()
@@ -230,11 +263,22 @@ const StockPage = () => {
   const loadInventoryProducts = async () => {
     setLoadingProducts(true)
     try {
-      const response = await fetch("/api/inventory/products")
+      const response = await fetch("/api/inventory/products?withImages=true")
       const data = await response.json()
-      setCachedProducts(
-        Array.isArray(data) ? data.filter((item): item is string => typeof item === "string") : []
-      )
+      const products = Array.isArray(data) ? data : []
+      setCachedProducts(products
+        .map((item) => typeof item === "string" ? item : String(item?.name || ""))
+        .filter(Boolean))
+      setProductImages(products.reduce((images, item) => {
+        if (typeof item === "object" && item && typeof item.name === "string") {
+          const firstImage = [
+            ...(Array.isArray(item.thumbnailUrls) ? item.thumbnailUrls : []),
+            ...(Array.isArray(item.images) ? item.images : []),
+          ].find((image: unknown) => typeof image === "string" && image.trim())
+          if (firstImage) images[item.name.replace(/\s+/g, " ").trim().toLowerCase()] = firstImage
+        }
+        return images
+      }, {} as Record<string, string>))
     } catch (error) {
       console.error(error)
       toast.error("Unable to load inventory products")
@@ -247,7 +291,7 @@ const StockPage = () => {
     return format(entryDate, "PPP")
   }, [entryDate])
 
-  const handleRowChange = (rows: TableRow[]) => {
+  const handleRowChange = (rows: TableRow[], preserveHiddenRows = false) => {
     setSaveState((current) => current === "saving" ? current : "idle")
     const normalizedRows = rows.map((row, rowIndex) => {
       const previousRow = tableRows[rowIndex]
@@ -411,12 +455,14 @@ const StockPage = () => {
       }
     })
 
-    setTableRows(normalizedRows)
+    setTableRows(preserveHiddenRows
+      ? [...normalizedRows, ...tableRows.slice(normalizedRows.length)]
+      : normalizedRows)
   }
 
   const handleSubmit = async () => {
     if (saveState === "saving") return
-    const validRows = tableRows.filter((row) => row.productName)
+    const validRows = visibleRows.filter((row) => row.productName)
     const invalidRow = validRows.find((row) => {
       if (row.costPrice === "" || row.costPrice === undefined || Number.isNaN(Number(row.costPrice))) return true
       const hasCartonPrice = row.carton && (row.cartonSalesPrice !== "" && row.cartonSalesPrice !== undefined && row.cartonSalesPrice !== null)
@@ -450,6 +496,7 @@ const StockPage = () => {
         setCompanyName("")
         setRepName("")
         setAmountPaid("")
+        await loadInventoryProducts()
       }
     } catch (error) {
       console.error(error)
@@ -538,6 +585,13 @@ const StockPage = () => {
         </div>
       </div>
 
+      <Tabs value={entryMode} onValueChange={(value) => setEntryMode(value as "quick" | "multi")} className="w-full">
+        <TabsList aria-label="Stock entry mode" className="grid w-full max-w-sm grid-cols-2">
+          <TabsTrigger value="quick" disabled={Boolean(editId)}>Quick Stock</TabsTrigger>
+          <TabsTrigger value="multi" disabled={Boolean(editId)}>Multi Stock</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <div className="rounded-lg border bg-card p-2 sm:p-4 max-w-full">
         <div className="mb-4 grid gap-3 grid-cols-1 md:grid-cols-2 max-w-lg mx-auto">
           <div className="relative">
@@ -603,14 +657,13 @@ const StockPage = () => {
           />
         </div>
         <Tables
-          columns={stockColumns}
-          defaultRowCount={4}
-          rows={tableRows}
-          onRowsChange={handleRowChange}
+          columns={tableColumns}
+          defaultRowCount={entryMode === "quick" ? 1 : 4}
+          rows={visibleRows}
+          onRowsChange={(rows) => handleRowChange(rows, entryMode === "quick")}
           autocomplete={{ productName: productNames }}
-          restrictToOptions={["productName"]}
           showTotals
-          minWidth="1050px"
+          minWidth="1130px"
           stickyHeader
           focusRowIndex={focusRowIndex}
         />
@@ -629,10 +682,10 @@ const StockPage = () => {
           {saveState === "idle" ? (editId ? "Edit stock" : "Save stock") : null}
         </Button>
         <span className="text-sm text-muted-foreground">Selected: {currentLabel}</span>
-        <span className="text-sm font-medium">Total: ₦{tableRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0).toLocaleString()}</span>
+        <span className="text-sm font-medium">Total: ₦{visibleRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0).toLocaleString()}</span>
         <Label htmlFor="amount-paid">Amount paid</Label>
         <input id="amount-paid" type="number" min="0" className="w-36 rounded border bg-transparent px-3 py-2 text-sm" value={amountPaid} onChange={(event) => { setSaveState("idle"); setAmountPaid(event.target.value) }} />
-        <span className="text-sm font-medium">Balance: {Number(amountPaid) >= tableRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0) ? <Check className="inline h-5 w-5 text-green-600" aria-label="Paid in full" /> : `₦${Math.max(tableRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0) - (Number(amountPaid) || 0), 0).toLocaleString()}`}</span>
+        <span className="text-sm font-medium">Balance: {Number(amountPaid) >= visibleRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0) ? <Check className="inline h-5 w-5 text-green-600" aria-label="Paid in full" /> : `₦${Math.max(visibleRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0) - (Number(amountPaid) || 0), 0).toLocaleString()}`}</span>
         {loadingProducts ? <span className="text-sm">Loading products...</span> : null}
       </div>
     </div>

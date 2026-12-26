@@ -22,6 +22,7 @@ export type TableColumn = {
   key: string
   label: string
   type: "text" | "number" | "boolean" | "date"
+  renderCell?: (row: TableRow, rowIndex: number) => ReactNode
   previousValueKey?: string
   previousValueToggleKey?: string
   autoValueKey?: string
@@ -308,7 +309,9 @@ export function Tables({
                     key={column.key}
                     className={`align-top py-2 justify-center items-center text-center ${column.key === "productName" ? (fixedLayout ? "w-96 max-w-sm min-w-0" : "w-[300px] min-w-[260px] max-w-sm") : ""} ${column.type === "boolean" ? "w-[50px] max-w-[50px] min-w-[50px] px-1" : ""} ${column.type === "number" ? "max-w-[120px]" : ""} ${column.className ?? ""}`}
                   >
-                    {column.type === "boolean" ? (
+                    {column.renderCell ? (
+                      column.renderCell(row, rowIndex)
+                    ) : column.type === "boolean" ? (
                       <div className="flex w-full max-w-[42px] items-center justify-center gap-0.5 whitespace-nowrap">
                         <Checkbox
                           checked={Boolean(value)}

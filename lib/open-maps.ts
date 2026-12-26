@@ -1,4 +1,4 @@
-import { deliveryPricePerKm, pharmacyAddress, supportEmail } from "@/data/env";
+import { appSlug, deliveryPricePerKm, pharmacyAddress, supportEmail } from "@/data/env";
 
 const nominatimBaseUrl = "https://nominatim.openstreetmap.org";
 const osrmBaseUrl = "https://router.project-osrm.org";
@@ -81,7 +81,7 @@ async function fetchNominatim<T>(url: URL, cacheKey: string): Promise<T> {
   await waitForNominatimSlot();
   const response = await fetch(url, {
     headers: {
-      "User-Agent": `FutureMedPharmacy/1.0 (delivery address lookup; ${supportEmail})`,
+      "User-Agent": `${appSlug}/1.0 (delivery address lookup; ${supportEmail})`,
       "Accept-Language": "en",
     },
     signal: AbortSignal.timeout(10000),
@@ -211,7 +211,7 @@ export async function getOpenMapDeliveryQuote(latitude: number, longitude: numbe
   const url = `${osrmBaseUrl}/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`;
   await waitForOsrmSlot();
   const response = await fetch(url, {
-    headers: { "User-Agent": `FutureMedPharmacy/1.0 (${supportEmail})` },
+    headers: { "User-Agent": `${appSlug}/1.0 (${supportEmail})` },
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();

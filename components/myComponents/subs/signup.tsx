@@ -1,8 +1,8 @@
 "use client"
-import React, { useState } from 'react'
+
+import { useState, type FormEvent } from "react"
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerFooter,
@@ -11,160 +11,153 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
-import { Input } from '@/components/ui/input'
-import axios from 'axios'
-import { FcGoogle } from 'react-icons/fc'
-import { googleSignIn } from './googlesignin'
-import Login, { LoginForm } from './login'
-import { name } from '@/data/env'
+import { Input } from "@/components/ui/input"
+import axios from "axios"
+import { FcGoogle } from "react-icons/fc"
+import { googleSignIn } from "./googlesignin"
+import Login, { LoginForm } from "./login"
+import { name } from "@/data/env"
 import { toast } from "sonner"
 
-
 interface SignupProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  hideTrigger?: boolean;
-  onLoginClick?: () => void;
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+  onLoginClick?: () => void
 }
 
 export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    name: '',
-    avatarUrl: '',
-    role: 'customer',
-  });
-  const [editId, setEditId] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({ email: "", phone: "", password: "", name: "" })
+  const [verificationCode, setVerificationCode] = useState("")
+  const [step, setStep] = useState<"form" | "verify" | "complete">("form")
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const resetForm = () => {
-    setFormData({
-      email: '',
-      password: '',
-      name: '',
-      avatarUrl: '',
-      role: 'customer',
-    });
-    setEditId(null);
-  };
-
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setIsSubmitting(true)
     try {
-      if (editId) {
-        await axios.put(`/api/dbhandler?model=user&id=${editId}`, formData);
-        toast.success("Account updated successfully.");
+      const { data } = await axios.post("/api/auth/register", formData)
+      if (data.requiresEmailVerification) {
+        setStep("verify")
+        toast.success("A verification code has been sent to your email.")
       } else {
-        await axios.post('/api/auth/register', formData);
-        toast.success("Your account was created successfully.");
+        setStep("complete")
+        toast.success("Your account was created. You can now sign in with your phone number.")
       }
-      resetForm();
     } catch (error) {
-      console.error("Signup error", error);
       const message = axios.isAxiosError(error)
         ? error.response?.data?.error || "Could not create your account. Please try again."
-        : "Could not create your account. Please try again.";
-      toast.error(message);
+        : "Could not create your account. Please try again."
+      toast.error(message)
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
+
+  const verifyEmail = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setIsSubmitting(true)
+    try {
+      await axios.post("/api/auth/verify-email", { email: formData.email, code: verificationCode })
+      setStep("complete")
+      toast.success("Email verified. Your account is ready.")
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error || "Unable to verify your email."
+        : "Unable to verify your email."
+      toast.error(message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const backToSignup = () => {
+    setStep("form")
+    setVerificationCode("")
+  }
+
+  const loginAction = onLoginClick
+    ? <Button type="button" variant="link" onClick={onLoginClick} className="font-bold text-primary">Continue to login</Button>
+    : <div className="mx-auto w-full max-w-[300px]"><Login /></div>
 
   return (
-    <div className='flex flex-col justify-center items-center py-5 max-w-5xl mx-auto w-full'>
+    <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center py-5">
       <DrawerHeader>
-        <DrawerTitle className='w-full text-center'>
-          Create an account with <span className='text-primary'>{name}</span>
+        <DrawerTitle className="w-full text-center">
+          {step === "verify" ? "Verify your email" : step === "complete" ? "Account ready" : <>Create an account with <span className="text-primary">{name}</span></>}
         </DrawerTitle>
-        <DrawerDescription></DrawerDescription>
+        <DrawerDescription>
+          {step === "form" && "Sign up using your email address or phone number."}
+          {step === "verify" && `Enter the six-digit code sent to ${formData.email}.`}
+          {step === "complete" && "Your account has been created successfully."}
+        </DrawerDescription>
       </DrawerHeader>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6 bg-secondary rounded-xl max-w-xl w-full">
-        <Input
-          type="text"
-          placeholder="Full Name"
-          value={formData.name || ''}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          required
-        />
-        <Input
-          type="email"
-          placeholder="Email address"
-          value={formData.email}
-          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          required
-        />
-        <Input
-          type="password"
-          placeholder="Password"
-          value={formData.password}
-          onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-          required
-        />
-
-        <DrawerFooter className="flex flex-row w-full gap-2 mt-2 px-0">
-          <Button type="submit" className="flex-1 w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Please wait..." : editId ? 'Update' : 'Sign up'} →
-          </Button>
-        </DrawerFooter>
-      </form>
-
-      <div className="w-full my-4 flex flex-col gap-2">
-        <form action={googleSignIn}>
-          <Button
-            className="border-2 border-primary relative w-full max-w-[300px] mx-auto flex items-center justify-center rounded-md h-10 font-medium gap-2"
-            type="submit"
-            variant='outline'
-          >
-            <FcGoogle className="h-4 w-4" />
-            <span className="text-sm">Continue with Google</span>
-          </Button>
+      {step === "form" && (
+        <form onSubmit={handleSubmit} className="flex w-full max-w-xl flex-col gap-4 rounded-xl bg-secondary p-6">
+          <Input type="text" autoComplete="name" placeholder="Full name" value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required />
+          <Input type="email" autoComplete="email" placeholder="Email address (optional)" value={formData.email} onChange={(event) => setFormData({ ...formData, email: event.target.value })} />
+          <Input type="tel" autoComplete="tel" placeholder="Phone number (optional)" value={formData.phone} onChange={(event) => setFormData({ ...formData, phone: event.target.value })} />
+          <Input type="password" autoComplete="new-password" placeholder="Password (at least 8 characters)" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} minLength={8} required />
+          <p className="text-xs text-muted-foreground">Provide at least one contact method. Email signups must be verified before signing in.</p>
+          <DrawerFooter className="mt-2 flex w-full flex-row gap-2 px-0">
+            <Button type="submit" className="w-full flex-1" disabled={isSubmitting}>{isSubmitting ? "Please wait..." : "Sign up →"}</Button>
+          </DrawerFooter>
         </form>
-        {onLoginClick ? (
-            <div className="flex justify-center mt-2">
-                <Button variant="link" onClick={onLoginClick} className="text-primary font-bold">
-                    Already have an account? Login
-                </Button>
+      )}
+
+      {step === "verify" && (
+        <form onSubmit={verifyEmail} className="flex w-full max-w-xl flex-col gap-4 rounded-xl bg-secondary p-6">
+          <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit verification code" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} minLength={6} maxLength={6} required />
+          <DrawerFooter className="flex w-full flex-row gap-2 px-0">
+            <Button type="button" variant="outline" className="flex-1" onClick={backToSignup} disabled={isSubmitting}>Back</Button>
+            <Button type="submit" className="flex-1" disabled={isSubmitting || verificationCode.length !== 6}>{isSubmitting ? "Verifying..." : "Verify email"}</Button>
+          </DrawerFooter>
+        </form>
+      )}
+
+      {step === "complete" && <div className="my-4 flex w-full justify-center">{loginAction}</div>}
+
+      {step === "form" && (
+        <div className="my-4 flex w-full flex-col gap-2">
+          <form action={googleSignIn}>
+            <Button className="mx-auto flex h-10 w-full max-w-[300px] items-center justify-center gap-2 border-2 border-primary" type="submit" variant="outline">
+              <FcGoogle className="h-4 w-4" /><span className="text-sm">Continue with Google</span>
+            </Button>
+          </form>
+          {onLoginClick ? (
+            <div className="mt-2 flex justify-center">
+              <Button type="button" variant="link" onClick={onLoginClick} className="font-bold text-primary">Already have an account? Login</Button>
             </div>
-        ) : (
-            <div className="max-w-[300px] mx-auto w-full my-2 rounded-md font-medium flex justify-center items-center">
-              <Login />
-            </div>
-        )}
-      </div>
+          ) : (
+            <div className="mx-auto my-2 w-full max-w-[300px]"><Login /></div>
+          )}
+        </div>
+      )}
     </div>
-  );
-};
+  )
+}
 
 const Signup = ({ open: controlledOpen, onOpenChange: setControlledOpen, hideTrigger }: SignupProps) => {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const [mode, setMode] = useState<"login" | "signup">("signup");
-  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const setIsOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen;
+  const [internalOpen, setInternalOpen] = useState(false)
+  const [mode, setMode] = useState<"login" | "signup">("signup")
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setIsOpen = setControlledOpen !== undefined ? setControlledOpen : setInternalOpen
 
   return (
-    <div className='inline w-full'>
+    <div className="inline w-full">
       <Drawer open={isOpen} onOpenChange={setIsOpen} repositionInputs={false}>
-        {!hideTrigger && (
-          <DrawerTrigger asChild className='w-full'>
-            <Button variant="outline" className='w-full'>Sign up</Button>
-          </DrawerTrigger>
-        )}
-        <DrawerContent className='overflow-y-auto max-h-[90vh] bg-background'>
-           <div className='px-4 pb-8'>
-             {mode === "signup" ? (
-               <SignupForm onLoginClick={() => setMode("login")} />
-             ) : (
-               <LoginForm onSignupClick={() => setMode("signup")} />
-             )}
-           </div>
+        {!hideTrigger && <DrawerTrigger asChild><Button variant="outline" className="w-full">Sign up</Button></DrawerTrigger>}
+        <DrawerContent className="max-h-[90vh] overflow-y-auto bg-background">
+          <div className="px-4 pb-8">
+            {mode === "signup"
+              ? <SignupForm onLoginClick={() => setMode("login")} />
+              : <LoginForm onSignupClick={() => setMode("signup")} />}
+          </div>
         </DrawerContent>
       </Drawer>
     </div>
   )
 }
-
 
 export default Signup

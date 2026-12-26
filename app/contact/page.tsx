@@ -1,18 +1,16 @@
 "use client"
 import { motion } from "framer-motion"
-import contact from "@/data/cont"
 import Social from "@/components/utility/social"
 import ContactForm from "@/components/utility/contactForm"
 import Link from "next/link"
-import { ArrowRight, Clock3, Mail, MapPin, MessageCircle, Phone } from "lucide-react"
+import { ArrowRight, MessageCircle } from "lucide-react"
 import { ContactAssistanceSection } from "@/components/myComponents/subs/HomeAssistanceSection"
 import {
   pharmacyAddress,
   pharmacyMapEmbedUrl,
   pharmacyMapUrl,
-  pharmacyOpeningHours,
-  pharmacyPhoneNumbers,
-  supportEmail,
+  pharmacyNeighborhood,
+  name,
 } from "@/data/env"
 
 const Contact = () => {
@@ -25,10 +23,12 @@ const Contact = () => {
       }}
       className="w-[100vw] overflow-clip py-6"
     >
+      
+
+      <ContactAssistanceSection />
       <div className="container mx-auto max-w-7xl px-4">
         <div className="mb-7">
           <h1 className="my-3 text-center text-2xl font-semibold md:text-start">Let&apos;s talk</h1>
-          <p className="max-w-3xl text-center md:text-start">{contact.description}</p>
           <div className="mt-5 flex justify-center md:justify-start">
             <Social
               containerStyles="flex gap-4 md:gap-6"
@@ -39,8 +39,6 @@ const Contact = () => {
 
         
       </div>
-
-      <ContactAssistanceSection />
 
       <div className="container mx-auto max-w-7xl px-4">
         <section className="relative isolate w-full overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-4 shadow-md shadow-accent/40 sm:p-6 md:p-8">
@@ -80,7 +78,7 @@ const Contact = () => {
         <div className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-md shadow-accent/20 sm:p-6">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in Awoyaya</h2>
+              <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in {pharmacyNeighborhood}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{pharmacyAddress}</p>
             </div>
             <a
@@ -94,7 +92,7 @@ const Contact = () => {
           </div>
           <div className="relative h-[320px] overflow-hidden rounded-xl border border-border/60 sm:h-[400px]">
             <iframe
-              title="Google Maps location of FutureMed Pharmacy in Awoyaya"
+              title={`${name} location in ${pharmacyNeighborhood}`}
               src={pharmacyMapEmbedUrl}
               className="absolute inset-0 h-full w-full border-0"
               loading="lazy"

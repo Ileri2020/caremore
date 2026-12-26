@@ -94,7 +94,9 @@ export function HomeHealthConcernsSection() {
     let cancelled = false;
     async function loadConcerns() {
       try {
-        const res = await fetch("/api/dbhandler?model=healthConcern&summary=true&limit=24");
+        const res = await fetch(
+          "/api/dbhandler?model=healthConcern&summary=true&storeType=PHARMACY&limit=24"
+        );
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled && Array.isArray(data)) {

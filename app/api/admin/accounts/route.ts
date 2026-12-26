@@ -3,6 +3,8 @@ import { auth } from "@/auth"
 import { appSlug } from "@/data/env"
 import { prisma } from "@/lib/prisma"
 import { STAFF_PERMISSION_KEYS } from "@/lib/staff-permissions"
+import bcrypt from "bcryptjs"
+import { normalizeAccountEmail, normalizeAccountPhone } from "@/lib/account-identity"
 
 const isValidRole = (role: unknown): role is "customer" | "wholesaler" | "staff" | "admin" =>
   typeof role === "string" && ["customer", "wholesaler", "staff", "admin"].includes(role)
@@ -22,6 +24,7 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
+        phone: true,
         avatarUrl: true,
         role: true,
         staffPermissions: true,
@@ -33,6 +36,62 @@ export async function GET() {
   } catch (error) {
     console.error("Unable to load admin accounts", error)
     return NextResponse.json({ error: "Unable to load accounts" }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+
+  try {
+    const body = await request.json()
+    const name = typeof body.name === "string" ? body.name.trim() : ""
+    const rawEmail = typeof body.email === "string" ? body.email : ""
+    const rawPhone = typeof body.phone === "string" ? body.phone : ""
+    const email = rawEmail.trim() ? normalizeAccountEmail(rawEmail) : null
+    const phone = rawPhone.trim() ? normalizeAccountPhone(rawPhone) : null
+    const password = typeof body.password === "string" ? body.password : ""
+    const role = body.role ?? "staff"
+    const permissions = body.staffPermissions ?? []
+
+    if (!name || name.length > 120 || (!email && !phone) || (rawEmail.trim() && !email) ||
+      (rawPhone.trim() && !phone) || password.length < 8 || Buffer.byteLength(password, "utf8") > 72 || !isValidRole(role)) {
+      return NextResponse.json({ error: "Provide a name, valid email or phone, password (at least 8 characters and at most 72 UTF-8 bytes), and valid role." }, { status: 400 })
+    }
+    if (!Array.isArray(permissions) || permissions.some((permission) =>
+      typeof permission !== "string" || !STAFF_PERMISSION_KEYS.includes(permission as typeof STAFF_PERMISSION_KEYS[number])
+    )) {
+      return NextResponse.json({ error: "Invalid staff permissions" }, { status: 400 })
+    }
+    if (role !== "staff" && permissions.length) {
+      return NextResponse.json({ error: "Staff permissions can only be assigned to staff accounts." }, { status: 400 })
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
+      select: { id: true },
+    })
+    if (existing) return NextResponse.json({ error: "An account with that email or phone already exists." }, { status: 409 })
+
+    const account = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone,
+        contact: phone,
+        password: await bcrypt.hash(password, 12),
+        emailVerified: email ? true : null,
+        role,
+        staffPermissions: role === "staff" ? [...new Set(permissions)] : [],
+      },
+      select: { id: true, name: true, email: true, phone: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
+    })
+    return NextResponse.json(account, { status: 201 })
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "An account with that email or phone already exists." }, { status: 409 })
+    }
+    console.error("Unable to create staff account", error)
+    return NextResponse.json({ error: "Unable to create account" }, { status: 500 })
   }
 }
 
@@ -68,7 +127,7 @@ export async function PATCH(request: Request) {
         role,
         staffPermissions: role === "staff" && Array.isArray(permissions) ? [...new Set(permissions)] : [],
       },
-      select: { id: true, name: true, email: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
     })
     return NextResponse.json(account)
   } catch (error) {

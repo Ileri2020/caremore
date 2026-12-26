@@ -25,6 +25,8 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import { getProductPrice } from "@/lib/stock-pricing";
+import { getProductImageUrls } from "@/lib/product-image";
 
 const FeaturedProducts = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -68,7 +70,7 @@ const FeaturedProducts = () => {
         oralCarePromise
       ]);
 
-      setBrandProducts(brandResults.flat().filter((p: any) => p.price > 0 && p.images && p.images.length > 0));
+      setBrandProducts(brandResults.flat().filter((p: any) => getProductPrice(p) > 0 && getProductImageUrls(p).length > 0));
       
       // Still need some client-side filtering for complex logic if API isn't built for it, 
       // but now it's on a much smaller dataset (limit=50 default from API)
@@ -76,7 +78,7 @@ const FeaturedProducts = () => {
          (p.category?.name?.toLowerCase().includes("dental") || 
          p.category?.name?.toLowerCase().includes("oral") ||
          p.name.toLowerCase().includes("toothpaste")) &&
-         p.price > 0 && p.images && p.images.length > 0
+         getProductPrice(p) > 0 && getProductImageUrls(p).length > 0
       ).slice(0, 15);
       setOralCare(oral);
 
@@ -131,7 +133,7 @@ const FeaturedProducts = () => {
                   rating: 5,
                   categoryName: product.categoryName || product.category?.name || "Pharmacy"
                 }}
-                onAddToCart={() => handleAddToCart(product)}
+                onAddToCart={(selectedProduct) => handleAddToCart(selectedProduct)}
               />
             </CarouselItem>
           ))}

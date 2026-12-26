@@ -36,9 +36,11 @@ import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock
 import { HealthPackEditor } from "./HealthPackEditor";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 import { appLogoUrl } from "@/data/env";
+import { getProductImageFallback, getProductImageSource, getProductImageUrls } from "@/lib/product-image";
 
 interface PackProduct extends ProductWithStock {
   images?: string[];
+  thumbnailUrls?: string[];
   category?: { id?: string; name?: string } | null;
 }
 
@@ -66,15 +68,20 @@ function HealthPackCard({
   onEditPack: (pack: HealthPackRecord) => void;
   onDeletePack: (pack: HealthPackRecord) => void;
 }) {
-  const resolvedImage =
-    pack.image ||
-    pack.products?.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] ||
-    appLogoUrl;
+  const firstProductWithImage = pack.products?.find((product) => getProductImageUrls(product).length > 0);
+  const productImage = firstProductWithImage
+    ? getProductImageSource(firstProductWithImage, appLogoUrl)
+    : appLogoUrl;
+  const resolvedImage = pack.image || productImage;
+  const imageFallback = pack.customImage
+    ? productImage
+    : getProductImageFallback(firstProductWithImage, appLogoUrl);
 
   const originalTotal = (pack.products || []).reduce(
-    (sum, p) => sum + (getProductPrice(p) || Number(p.price || 0)),
+    (sum, p) => sum + getProductPrice(p),
     0
   );
+  const hasPendingPrice = (pack.products || []).some((product) => getProductPrice(product) <= 0);
   const discountPct = Number(pack.discount || 0);
   const discountedTotal =
     discountPct > 0 ? originalTotal * (1 - discountPct / 100) : originalTotal;
@@ -96,7 +103,7 @@ function HealthPackCard({
         <AppLogoFallbackImage
           src={resolvedImage}
           alt={pack.name}
-          fallbackSrc={appLogoUrl}
+          fallbackSrc={imageFallback}
           className="h-full w-full object-contain"
         />
 
@@ -155,7 +162,9 @@ function HealthPackCard({
             {pack.description}
           </CardDescription>
 
-          {originalTotal > 0 && (
+          {hasPendingPrice ? (
+            <p className="pt-0.5 text-xs font-semibold text-muted-foreground">Price pending</p>
+          ) : originalTotal > 0 ? (
             <div className="flex items-baseline gap-2 pt-0.5">
               <span className="text-base font-bold text-primary">
                 ₦{formatPrice(discountedTotal)}
@@ -166,7 +175,7 @@ function HealthPackCard({
                 </span>
               )}
             </div>
-          )}
+          ) : null}
         </CardContent>
 
         <CardFooter className="flex items-center gap-2 p-4 pt-3">
@@ -174,6 +183,8 @@ function HealthPackCard({
             type="button"
             size="sm"
             onClick={() => onAddPack(pack)}
+            disabled={hasPendingPrice}
+            title={hasPendingPrice ? "All items need a sale price before this pack can be purchased." : undefined}
             className="flex-1 gap-1.5 rounded-xl bg-primary text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
           >
             <ShoppingCart className="h-3.5 w-3.5" />
@@ -205,7 +216,7 @@ function HealthPackCard({
               <p className="text-sm text-muted-foreground">{pack.description}</p>
               <div className="divide-y divide-border rounded-xl border border-border">
                 {pack.products.map((item) => {
-                  const unitPrice = getProductPrice(item) || Number(item.price || 0);
+                  const unitPrice = getProductPrice(item);
                   return (
                     <Link
                       key={item.id}
@@ -213,11 +224,11 @@ function HealthPackCard({
                       className="flex items-center gap-3 p-3 transition-colors hover:bg-secondary/50"
                     >
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white border border-border">
-                        {item.images?.[0] ? (
+                        {getProductImageUrls(item).length > 0 ? (
                           <AppLogoFallbackImage
-                            src={item.images[0]}
+                            src={getProductImageSource(item, appLogoUrl)}
                             alt={item.name}
-                            fallbackSrc={appLogoUrl}
+                            fallbackSrc={getProductImageFallback(item, appLogoUrl)}
                             className="h-full w-full object-contain p-1"
                           />
                         ) : (
@@ -238,11 +249,11 @@ function HealthPackCard({
                           </p>
                         )}
                       </div>
-                      {unitPrice > 0 && (
+                      {unitPrice > 0 ? (
                         <span className="shrink-0 text-xs font-semibold text-primary">
                           ₦{formatPrice(unitPrice)}
                         </span>
-                      )}
+                      ) : <span className="shrink-0 text-xs font-medium text-muted-foreground">Price pending</span>}
                     </Link>
                   );
                 })}
@@ -250,6 +261,8 @@ function HealthPackCard({
               <Button
                 type="button"
                 onClick={() => onAddPack(pack)}
+                disabled={hasPendingPrice}
+                title={hasPendingPrice ? "All items need a sale price before this pack can be purchased." : undefined}
                 className="w-full gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <ShoppingCart className="h-4 w-4" />
@@ -302,6 +315,10 @@ export function HealthPacksCarousel() {
 
   const handleAddPack = (pack: HealthPackRecord) => {
     if (!pack.products || pack.products.length === 0) return;
+    if (pack.products.some((product) => getProductPrice(product) <= 0)) {
+      toast.error("This health pack cannot be purchased until every product has a price.");
+      return;
+    }
     const multiplier = pack.discount > 0 ? 1 - pack.discount / 100 : 1;
 
     for (const product of pack.products) {
@@ -309,8 +326,9 @@ export function HealthPacksCarousel() {
         {
           id: product.id,
           name: product.name,
-          price: Math.max(1, Number(product.price || 0) * multiplier),
+          price: getProductPrice(product) * multiplier,
           images: product.images,
+          thumbnailUrls: product.thumbnailUrls,
           category: product.category?.name || pack.categoryTag,
         },
         1

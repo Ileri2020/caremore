@@ -5,6 +5,7 @@ import * as React from "react";
 import { useAppContext } from "./useAppContext";
 import { toast } from "sonner";
 import { usePathname } from "next/navigation";
+import { getProductImageSource } from "@/lib/product-image";
 
 //import type { CartItem } from "~/ui/components/cart";
 
@@ -113,7 +114,8 @@ export function CartProvider({ children }: React.PropsWithChildren) {
                   quantity: cartItem.quantity,
                   category: product.category?.name,
                   images: product.images,
-                  img: product.images?.[0],
+                  thumbnailUrls: product.thumbnailUrls,
+                  img: getProductImageSource(product, product.images?.[0]),
                 },
               ];
             }

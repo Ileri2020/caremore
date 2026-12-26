@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import axios from "axios";
+import { getProductPrice } from "@/lib/stock-pricing";
+import { getProductImageUrls } from "@/lib/product-image";
 
 /**
  * CommonMedications – shown just below the hero on the home page.
@@ -51,7 +53,7 @@ const CommonMedications = () => {
       const featData = await featRes.json();
 
       // Common Medications — first 15 products with images and price > 0
-      setPharmacyProducts(prodData.filter((p: any) => p.price > 0 && p.images && p.images.length > 0).slice(0, 15));
+      setPharmacyProducts(prodData.filter((p: any) => getProductPrice(p) > 0 && getProductImageUrls(p).length > 0).slice(0, 15));
 
       // Build featuredIds and featuredMap for toggling
       const ids = new Set<string>();
@@ -190,7 +192,7 @@ const CommonMedications = () => {
                         rating: 5,
                         categoryName: product.category?.name || "Pharmacy",
                       }}
-                      onAddToCart={() => handleAddToCart(product)}
+                      onAddToCart={(selectedProduct) => handleAddToCart(selectedProduct)}
                     />
                     {/* Admin inline toggle: always visible for admins */}
                     {isAdmin && (

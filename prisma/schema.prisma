@@ -13,8 +13,10 @@ datasource db {
 model User {
   id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
   name                      String?
-  email                     String                     @unique
+  email                     String?                    @unique
+  phone                     String?                    @unique
   password                  String? // Optional — OAuth users (Google, etc.) have no password
+  emailVerified             Boolean?
   providerid                String?
   role                      String                     @default("customer") // customer, wholesaler, admin, staff; legacy professional accounts are treated as customers
   staffPermissions          String[]                   @default([])
@@ -48,6 +50,18 @@ model User {
   affiliate                 Affiliate?
 }
 
+model EmailVerificationRequest {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  name         String
+  phone        String?
+  passwordHash String
+  codeHash     String
+  expiresAt    DateTime
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
 model Post {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   title       String?
@@ -73,16 +87,17 @@ model Notification {
 }
 
 model Category {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
-  name          String    @unique
-  description   String?
-  image         String?
-  healthConcern String[]  @default([])
+  id                   String            @id @default(auto()) @map("_id") @db.ObjectId
+  name                 String            @unique
+  description          String?
+  image                String?
+  healthConcern        String[]          @default([])
   //slug     String   @unique
-  products      Product[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  version       Int       @default(0)
+  products             Product[]
+  productCategoryLinks ProductCategory[]
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  version              Int               @default(0)
 }
 
 enum ProductStoreType {
@@ -93,13 +108,16 @@ enum ProductStoreType {
 model Product {
   id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
   name                      String
-  storeType                 ProductStoreType          @default(PHARMACY)
+  storeType                 ProductStoreType           @default(PHARMACY)
   description               String?
+  shortDescription          String?
+  tags                      String[]                   @default([])
   barcode                   String?
   minimumQuantity           Int?
   inventorySize             String?
   category                  Category                   @relation(fields: [categoryId], references: [id])
   categoryId                String                     @db.ObjectId
+  productCategoryLinks      ProductCategory[]
   activeIngredientIds       String[]                   @db.ObjectId
   activeIngredients         ActiveIngredient[]         @relation(fields: [activeIngredientIds], references: [id])
   scarce                    Boolean?
@@ -119,6 +137,7 @@ model Product {
   cartItems                 CartItem[]
   Featured                  FeaturedProduct?
   images                    String[]
+  thumbnailUrls             String[]                   @default([])
   //orderItems OrderItem[]
   regulatoryClassification  String?                    @default("OTC") // "Prescription Medicine", "OTC", "Pharmacy Only Medicine", "Controlled Medicine"
   requiresPrescription      Boolean                    @default(false)
@@ -138,6 +157,18 @@ model Product {
   @@index([brandId])
   @@index([createdAt])
   @@index([price])
+}
+
+model ProductCategory {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId  String   @db.ObjectId
+  categoryId String   @db.ObjectId
+  product    Product  @relation(fields: [productId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([productId, categoryId])
+  @@index([categoryId])
 }
 
 model Stock {

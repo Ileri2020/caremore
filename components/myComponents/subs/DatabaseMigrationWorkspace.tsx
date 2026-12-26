@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { getProductImageSource, getProductImageUrls } from "@/lib/product-image";
 
 const PAGE_SIZE = 30;
 
@@ -60,6 +61,7 @@ interface MigrationProduct {
   name: string;
   description?: string | null;
   images?: string[];
+  thumbnailUrls?: string[];
   price?: number;
   category?: { name: string } | null;
   categoryId?: string;
@@ -321,7 +323,7 @@ function TargetLinkCard({
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {!product.images?.length && (
+            {getProductImageUrls(product).length === 0 && (
               <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                 Missing image
               </span>
@@ -359,7 +361,7 @@ function TargetLinkCard({
                     className="mt-1 accent-primary"
                   />
                   <Image
-                    src={match.images?.[0] || "/placeholder.png"}
+                    src={getProductImageSource(match, "/placeholder.png")}
                     alt=""
                     width={64}
                     height={64}

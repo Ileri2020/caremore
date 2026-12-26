@@ -118,7 +118,7 @@ export async function POST(req: Request) {
 
     const names = rows.map((row: any) => String(row.productName || "").trim())
     if (names.some((name: string) => !name)) return NextResponse.json({ error: "Every stock row must select a product" }, { status: 400 })
-    const products = await resolveStockProducts(names)
+    const products = await resolveStockProducts(names, true)
     const amountPaid = Number(body.amountPaid) || 0
     const total = rows.reduce((sum: number, row: any) => sum + (Number(row.costPrice) || 0), 0)
     const inventory = await prisma.inventory.create({

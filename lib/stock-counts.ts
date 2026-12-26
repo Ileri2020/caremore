@@ -32,7 +32,7 @@ const snapshotFor = (details: unknown): Packaging => {
 const cartEventDate = (cart: { saleDate: Date | null; rangeFrom: Date | null; createdAt: Date }) =>
   cart.saleDate ?? cart.rangeFrom ?? cart.createdAt
 
-export async function getCountProducts(asOfDate?: Date) {
+export async function getCountProducts(asOfDate?: Date, excludeCartId?: string) {
   const [stocks, sales, normalizedLines, shelfLines, productShelves] = await Promise.all([
     prisma.stock.findMany({
       include: {
@@ -42,7 +42,12 @@ export async function getCountProducts(asOfDate?: Date) {
       orderBy: { createdAt: "asc" },
     }),
     prisma.cartItem.findMany({
-      where: { cart: { status: "paid" } },
+      where: {
+        cart: {
+          status: "paid",
+          ...(excludeCartId ? { id: { not: excludeCartId } } : {}),
+        },
+      },
       include: {
         product: { select: { id: true, name: true } },
         cart: { select: { saleDate: true, rangeFrom: true, createdAt: true } },

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { createStoreSaleCart } from "@/lib/store-sales"
+import { createStoreSaleCart, StoreSaleAvailabilityError, validateStoreSaleStock } from "@/lib/store-sales"
 import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(req: Request) {
@@ -71,6 +71,7 @@ export async function POST(req: Request) {
     if (Array.isArray(body.sections)) {
       const sections = body.sections.filter((section: any) => Array.isArray(section.rows) && section.rows.length > 0)
       if (!sections.length) return NextResponse.json({ error: "No rows provided" }, { status: 400 })
+      await validateStoreSaleStock(sections.flatMap((section: any) => section.rows))
 
       const sales = await Promise.all(sections.map((section: any) => createStoreSaleCart({
         rows: section.rows,
@@ -100,10 +101,14 @@ export async function POST(req: Request) {
       cashPaid: cashPaid === undefined ? undefined : Number(cashPaid),
       posPayment: posPayment === undefined ? undefined : Number(posPayment),
       change: change === undefined ? undefined : Number(change),
+      requireStockedProducts: true,
     })
 
     return NextResponse.json(sale)
   } catch (error) {
+    if (error instanceof StoreSaleAvailabilityError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error(error)
     return NextResponse.json({ error: "Unable to save sales" }, { status: 500 })
   }

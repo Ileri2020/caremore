@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table"
 import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge } from "lucide-react"
 import { toast } from "sonner"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
@@ -98,6 +99,7 @@ export default function StockCountPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get("edit")
+  const [countMode, setCountMode] = useState<"quick" | "multi">("quick")
   const [products, setProducts] = useState<ProductCountItem[]>([])
   const [shelves, setShelves] = useState<ShelfItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -142,6 +144,7 @@ export default function StockCountPage() {
   const tableTopRef = useRef<HTMLDivElement>(null)
   const nextCountOrderRef = useRef(0)
 
+  useEffect(() => { if (editId) setCountMode("multi") }, [editId])
   useEffect(() => { void loadCountData() }, [editId, countDate, selectedShelfFilter])
 
   const loadCountData = async () => {
@@ -422,7 +425,10 @@ export default function StockCountPage() {
     setSaving(true)
     setSaveState("saving")
     try {
-      const lines = products.filter((p) =>
+      const countScopeProducts = countMode === "quick"
+        ? products.filter((product) => countProductKey(product.productName) === countProductKey(searchTerm))
+        : products
+      const lines = countScopeProducts.filter((p) =>
         p.countedPcs !== "" && p.countedPcs !== undefined && p.countedPcs !== null
         || (p.expiryInput || "") !== (p.shortestExpiry ? p.shortestExpiry.split("T")[0] : "")
       ).map((p) => {
@@ -527,6 +533,11 @@ export default function StockCountPage() {
   const filteredProducts = useMemo(() => {
     let list = [...products]
 
+    if (countMode === "quick") {
+      const selectedName = countProductKey(searchTerm)
+      list = selectedName ? list.filter((product) => countProductKey(product.productName) === selectedName) : []
+    }
+
     const query = normalizeProductSearch(searchTerm)
     if (query) {
       list = list.filter((p) => normalizeProductSearch(p.productName).includes(query))
@@ -573,7 +584,7 @@ export default function StockCountPage() {
     })
 
     return list
-  }, [products, searchTerm, selectedShelfFilter, sortBy])
+  }, [products, searchTerm, selectedShelfFilter, sortBy, countMode])
 
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * productsPerPage
@@ -609,6 +620,13 @@ export default function StockCountPage() {
           </Button>
         </div>
       </div>
+
+      <Tabs value={countMode} onValueChange={(value) => setCountMode(value as "quick" | "multi")}>
+        <TabsList aria-label="Stock count mode" className="grid w-full max-w-sm grid-cols-2">
+          <TabsTrigger value="quick" disabled={Boolean(editId)}>Quick Count</TabsTrigger>
+          <TabsTrigger value="multi" disabled={Boolean(editId)}>Multi Count</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {/* Top Search & Filter Bar */}
       <div className="grid gap-3 grid-cols-1 md:grid-cols-4 items-end rounded-lg border bg-card p-4">
@@ -736,7 +754,7 @@ export default function StockCountPage() {
             ) : filteredProducts.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)} className="py-8 justify-center items-center text-center text-muted-foreground">
-                  No stock products found for audit.
+                  {countMode === "quick" ? "Search for a product and choose a suggestion to count it." : "No stock products found for audit."}
                 </TableCell>
               </TableRow>
             ) : (

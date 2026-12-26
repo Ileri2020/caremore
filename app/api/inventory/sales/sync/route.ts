@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { createStoreSaleCart } from "@/lib/store-sales"
+import { createStoreSaleCart, StoreSaleAvailabilityError } from "@/lib/store-sales"
 import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function POST(request: Request) {
@@ -40,12 +40,16 @@ export async function POST(request: Request) {
         posPayment: section.posPayment === undefined ? undefined : Number(section.posPayment),
         change: section.change === undefined ? undefined : Number(section.change),
         localSyncId,
+        requireStockedProducts: true,
       })
       synced.push({ id: cart.id, alreadySynced: false })
     }
 
     return NextResponse.json({ synced })
   } catch (error) {
+    if (error instanceof StoreSaleAvailabilityError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error("Local sales sync failed", error)
     return NextResponse.json({ error: "Unable to sync local sales" }, { status: 500 })
   }

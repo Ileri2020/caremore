@@ -11,6 +11,8 @@ import {
 import Autoplay from "embla-carousel-autoplay";
 import axios from "axios";
 import { appLogoUrl } from "@/data/env";
+import { getProductImageSource } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 const IngredientCard = ({ ingredient, count, images }: { ingredient: string, count: number, images: string[] }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -31,10 +33,11 @@ const IngredientCard = ({ ingredient, count, images }: { ingredient: string, cou
     >
       <div className="relative aspect-square overflow-hidden bg-muted/20">
         {images.map((img: string, idx: number) => (
-          <img
+          <AppLogoFallbackImage
             key={idx}
             src={img}
             alt={ingredient}
+            fallbackSrc={appLogoUrl}
             className={`absolute inset-0 object-contain p-4 transition-opacity duration-1000 w-full h-full ${
               idx === currentImageIndex ? "opacity-100" : "opacity-0"
             }`}
@@ -86,8 +89,9 @@ const FeaturedIngredients = () => {
             }
             const data = ingredientMap.get(normalized);
             data.count++;
-            if (p.images?.[0] && data.images.length < 3) {
-              data.images.push(p.images[0]);
+            const image = getProductImageSource(p);
+            if (image && data.images.length < 3) {
+              data.images.push(image);
             }
           });
         });

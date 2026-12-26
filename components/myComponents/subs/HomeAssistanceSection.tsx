@@ -2,19 +2,17 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Camera,
   FileCheck2,
-  Mail,
   MessageCircle,
   PackageSearch,
-  Phone,
   ShoppingBag,
   Truck,
   ArrowRight,
   Stethoscope,
 } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
 import {
   name,
   pharmacyPhoneNumbers,
@@ -90,10 +88,12 @@ export function HomeAssistanceSection() {
           </div>
           <Link
             href="/contact"
-            className="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-md shadow-accent/30 transition-all hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-lg hover:shadow-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+            aria-label="Contact us"
+            title="Contact us"
+            className="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-xl bg-accent text-sm font-semibold text-accent-foreground shadow-md shadow-accent/30 transition-all hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-lg hover:shadow-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
           >
-            Contact us
-            <ArrowRight className="h-4 w-4" />
+            <Image src="/contact-icons/phone.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+            <span className="sr-only">Contact us</span>
           </Link>
         </div>
       </div>
@@ -170,78 +170,57 @@ export function ContactAssistanceSection() {
 
             {/* Three Contact Options: WhatsApp, Call Us, Email */}
             <div className="relative z-10 mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-              {/* WhatsApp */}
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`WhatsApp ${name} at ${pharmacyPhoneNumbers[0].display}`}
+                title={`WhatsApp ${pharmacyPhoneNumbers[0].display}`}
+                className="group relative flex min-h-20 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-4 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                 />
-                <div className="relative z-10 flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                    <FaWhatsapp className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-foreground">WhatsApp</h3>
-                    <p className="text-sm text-foreground/75">Chat with us</p>
-                  </div>
+                <div className="relative z-10 flex min-w-0 items-center gap-3">
+                  <Image src="/contact-icons/whatsapp.webp" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+                  <span className="truncate text-sm font-semibold text-foreground">{pharmacyPhoneNumbers[0].display}</span>
                 </div>
-                <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
-                  <span>{pharmacyPhoneNumbers[0].display}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </div>
+                <ArrowRight className="relative z-10 h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
               </a>
 
-              {/* Call Us */}
               <a
                 href={`tel:${pharmacyPhoneNumbers[0].tel}`}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`Call ${name} at ${pharmacyPhoneNumbers[0].display}`}
+                title={`Call ${pharmacyPhoneNumbers[0].display}`}
+                className="group relative flex min-h-20 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-4 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                 />
-                <div className="relative z-10 flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                    <Phone className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-foreground">Call Us</h3>
-                    <p className="text-sm text-foreground/75">Speak to support</p>
-                  </div>
+                <div className="relative z-10 flex min-w-0 items-center gap-3">
+                  <Image src="/contact-icons/phone.webp" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+                  <span className="truncate text-sm font-semibold text-foreground">{pharmacyPhoneNumbers[0].display}</span>
                 </div>
-                <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
-                  <span>{pharmacyPhoneNumbers[0].display}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </div>
+                <ArrowRight className="relative z-10 h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
               </a>
 
-              {/* Email */}
               <a
                 href={mailtoUrl}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`Email ${name} at ${supportEmail}`}
+                title={`Email ${supportEmail}`}
+                className="group relative flex min-h-20 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-4 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
                 />
-                <div className="relative z-10 flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                    <Mail className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-foreground">Email</h3>
-                    <p className="text-sm text-foreground/75">Send an enquiry</p>
-                  </div>
+                <div className="relative z-10 flex min-w-0 items-center gap-3">
+                  <Image src="/contact-icons/email.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+                  <span className="truncate text-sm font-semibold text-foreground">{supportEmail}</span>
                 </div>
-                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
-                  <span className="truncate">{supportEmail}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </div>
+                <ArrowRight className="relative z-10 h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
               </a>
             </div>
 
@@ -292,10 +271,10 @@ export function ContactAssistanceSection() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Chat with ${name} on WhatsApp`}
-        className="fixed bottom-5 right-4 z-40 inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-primary-foreground/20 bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:right-6 sm:w-auto sm:px-4"
+        title="WhatsApp"
+        className="fixed bottom-5 right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-primary-foreground/20 bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:right-6"
       >
-        <FaWhatsapp className="h-5 w-5 shrink-0" />
-        <span className="hidden text-xs font-semibold sm:inline">WhatsApp</span>
+        <Image src="/contact-icons/whatsapp.webp" alt="" width={24} height={24} className="h-6 w-6 shrink-0 object-contain" />
       </a>
     </>
   );

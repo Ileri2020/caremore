@@ -16,9 +16,13 @@ import { name } from "@/data/env";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { cn } from "@/lib/utils";
 import { SnapPrescription } from "./SnapPrescription";
+import { getProductImageFallback, getProductImageSource, getProductImageUrls } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 interface SearchProduct extends ProductWithStock {
   images?: string[];
+  thumbnailUrls?: string[];
   brand?: { name?: string } | null;
   category?: { name?: string } | null;
   activeIngredients?: Array<{ name?: string }>;
@@ -216,10 +220,11 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
                             className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-secondary/60"
                           >
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                              {product.images?.[0] ? (
-                                <img
-                                  src={product.images[0]}
+                              {getProductImageUrls(product).length > 0 ? (
+                                <AppLogoFallbackImage
+                                  src={getProductImageSource(product, appLogoUrl)}
                                   alt={product.name}
+                                  fallbackSrc={getProductImageFallback(product, appLogoUrl)}
                                   className="h-full w-full object-cover"
                                 />
                               ) : (

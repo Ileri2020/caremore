@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { createStoreSaleCart } from "@/lib/store-sales"
+import { createStoreSaleCart, StoreSaleAvailabilityError } from "@/lib/store-sales"
 import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -65,10 +65,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       cashPaid: payment.cashPaid === undefined ? undefined : Number(payment.cashPaid),
       posPayment: payment.posPayment === undefined ? undefined : Number(payment.posPayment),
       change: payment.change === undefined ? undefined : Number(payment.change),
+      requireStockedProducts: true,
+      excludeSaleId: id,
     })
     await prisma.cart.delete({ where: { id } })
     return NextResponse.json(replacement)
   } catch (error) {
+    if (error instanceof StoreSaleAvailabilityError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error(error)
     return NextResponse.json({ error: "Unable to update sales" }, { status: 500 })
   }

@@ -56,6 +56,8 @@ import Signup from "./signup";
 import { TermsAgreements } from './TermsAgreements';
 import { getStoredAffiliateReferral } from '@/lib/affiliate-tracking';
 import { deliveryPricePerKm } from '@/data/env';
+import { getProductImageFallback, getProductImageSource } from '@/lib/product-image';
+import { AppLogoFallbackImage } from './AppLogoFallbackImage';
 
 type CartClientProps = {
   className?: string;
@@ -538,10 +540,11 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                 className="flex gap-4 p-3 rounded-xl border bg-card hover:shadow-sm transition-shadow"
               >
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted">
-                  <img
+                  <AppLogoFallbackImage
                     alt={item.name}
                     className="h-full w-full object-cover"
-                    src={item.img ?? (item as any).images?.[0] ?? '/placeholder.jpg'}
+                    src={getProductImageSource(item, item.img ?? '/placeholder.jpg')}
+                    fallbackSrc={getProductImageFallback(item, item.img ?? '/placeholder.jpg')}
                   />
                 </div>
                 <div className="flex-1 flex flex-col justify-between overflow-hidden">

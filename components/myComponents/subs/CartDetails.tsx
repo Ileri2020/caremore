@@ -20,6 +20,8 @@ import Link from "next/link";
 import { useCart } from "@/hooks/use-cart";
 import { toast } from "sonner";
 import { appNameUpper, deliveryPricePerKm } from "@/data/env";
+import { getProductImageFallback, getProductImageSource } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 interface CartDetailsProps {
     cartId: string;
@@ -32,6 +34,7 @@ interface CartItem {
     pharmacyApprovalStatus?: string;
     product: (ProductWithStock & {
         images: string[];
+        thumbnailUrls?: string[];
         requiresPrescription?: boolean;
         regulatoryClassification?: string;
     }) | null;
@@ -423,6 +426,7 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                     name: product.name,
                     price: product.price,
                     images: product.images,
+                    thumbnailUrls: product.thumbnailUrls,
                     category: product.category || "General"
                 }, item.quantity);
             });
@@ -439,6 +443,7 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                 name: product.name,
                 price: product.price,
                 images: product.images,
+                thumbnailUrls: product.thumbnailUrls,
                 category: product.category || "General"
             }, item.quantity);
         });
@@ -571,7 +576,7 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                             {validProducts.map((item: any) => {
                                 const isSpecial = item.isSpecial;
                                 const product: any = (item as any).product || item;
-                                const imageUrl = isSpecial ? "/placeholder.jpg" : (product.images?.[0] || "/placeholder.jpg");
+                                const imageUrl = isSpecial ? "/placeholder.jpg" : getProductImageSource(product, "/placeholder.jpg");
                                 const displayName = isSpecial ? (item.customName || item.name) : (product?.name ?? "Unnamed product");
                                 const currentPrice = isSpecial ? (item.customPrice || 0) : (product?.price || 0);
 
@@ -584,9 +589,10 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                                         )}
                                     >
                                         <div className="flex gap-4">
-                                            <img
+                                            <AppLogoFallbackImage
                                                 src={imageUrl}
                                                 alt={displayName}
+                                                fallbackSrc={isSpecial ? "/placeholder.jpg" : getProductImageFallback(product, "/placeholder.jpg")}
                                                 className="h-20 w-20 rounded-xl object-cover bg-muted border"
                                             />
                                             <div className="flex-1 flex flex-col justify-between">
@@ -728,7 +734,12 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                                             onClick={() => handleSwapItem(p)}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <img src={p.images?.[0]} className="w-10 h-10 rounded object-cover" />
+                                                <AppLogoFallbackImage
+                                                    src={getProductImageSource(p, "/placeholder.jpg")}
+                                                    fallbackSrc={getProductImageFallback(p, "/placeholder.jpg")}
+                                                    alt={p.name}
+                                                    className="w-10 h-10 rounded object-cover"
+                                                />
                                                  <div>
                                                     <p className="text-xs font-bold">{p.name}</p>
                                                     <p className="text-[10px] text-muted-foreground">₦{formatPrice(p.price)}</p>

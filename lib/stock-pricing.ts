@@ -43,16 +43,25 @@ export function getProductPrice(product: ProductWithStock): number {
     const savedPrice = Number(product.price);
     if (Number.isFinite(savedPrice) && savedPrice > 0) return savedPrice;
 
-    const availableStock = [...(product.stock || [])]
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-        .find((stock) => (stock.addedQuantity || 0) > 0);
-    if (!availableStock) return 0;
+    const availableStocks = [...(product.stock || [])]
+        .filter((stock) => (stock.addedQuantity || 0) > 0)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    if (availableStocks.length === 0) return 0;
 
-    const stockSalesPrice = Number(availableStock.pcsSalesPrice || availableStock.pricePerProduct || 0);
-    if (Number.isFinite(stockSalesPrice) && stockSalesPrice > 0) return stockSalesPrice;
+    const stockWithSalesPrice = availableStocks.find((stock) => {
+        const price = Number(stock.pcsSalesPrice || stock.pricePerProduct || 0);
+        return Number.isFinite(price) && price > 0;
+    });
+    if (stockWithSalesPrice) {
+        return Number(stockWithSalesPrice.pcsSalesPrice || stockWithSalesPrice.pricePerProduct);
+    }
 
+    const stockWithCost = availableStocks.find((stock) => {
+        const cost = Number(stock.pcsCostPrice || stock.costPrice || stock.costPerProduct || 0);
+        return Number.isFinite(cost) && cost > 0;
+    });
     const stockCost = Number(
-        availableStock.pcsCostPrice || availableStock.costPrice || availableStock.costPerProduct || 0
+        stockWithCost?.pcsCostPrice || stockWithCost?.costPrice || stockWithCost?.costPerProduct || 0
     );
     return Number.isFinite(stockCost) && stockCost > 0 ? stockCost * productPriceMarkup : 0;
 }

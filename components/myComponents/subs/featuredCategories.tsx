@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import { appLogoUrl } from "@/data/env";
+import { getProductImageUrls } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 // Fetch categories from backend
 async function getCategories() {
@@ -31,7 +33,7 @@ async function getCategories() {
   const categories = await res.json();
   return categories.map((cat: any) => {
     // Collect up to 3 images from related products
-    const productImages = cat.products?.flatMap((p: any) => p.images).slice(0, 3) || [];
+    const productImages = cat.products?.map((p: any) => getProductImageUrls(p)[0]).filter(Boolean).slice(0, 3) || [];
     const images = productImages.length > 0 ? productImages : [cat.image || appLogoUrl];
     
     return {
@@ -102,10 +104,11 @@ const CategoryCard = ({ category, isAdmin, onRefresh }: { category: any, isAdmin
       >
         <div className="relative aspect-square overflow-hidden bg-muted/20">
           {category.images.map((img: string, idx: number) => (
-            <img
+            <AppLogoFallbackImage
               key={idx}
               src={img}
               alt={category.name}
+              fallbackSrc={appLogoUrl}
               className={`absolute inset-0 object-contain p-4 transition-opacity duration-1000 w-full h-full ${
                 idx === currentImageIndex ? "opacity-100" : "opacity-0"
               }`}

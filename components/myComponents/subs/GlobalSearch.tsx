@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import axios from "axios";
 import { getProductPrice } from "@/lib/stock-pricing";
+import { getProductImageFallback, getProductImageSource, getProductImageUrls } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 interface GlobalSearchProps {
   placeholder?: string;
@@ -236,8 +239,13 @@ export const GlobalSearch = ({
                     className="flex items-center gap-4 p-3 hover:bg-accent/50 transition-colors group"
                   >
                     <div className="w-10 h-10 rounded bg-muted flex items-center justify-center overflow-hidden">
-                      {product.images?.[0] ? (
-                        <img src={product.images[0]} alt={product.name} className="object-cover w-full h-full" />
+                      {getProductImageUrls(product).length > 0 ? (
+                        <AppLogoFallbackImage
+                          src={getProductImageSource(product, appLogoUrl)}
+                          fallbackSrc={getProductImageFallback(product, appLogoUrl)}
+                          alt={product.name}
+                          className="object-cover w-full h-full"
+                        />
                       ) : (
                         <HeartPulse className="w-5 h-5 text-muted-foreground" />
                       )}

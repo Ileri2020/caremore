@@ -36,11 +36,13 @@ import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock
 import { cn } from "@/lib/utils";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 import { appLogoUrl } from "@/data/env";
+import { getProductImageFallback, getProductImageSource } from "@/lib/product-image";
 
 type FeedSource = "viewed" | "purchased" | "arrival";
 
 interface FeedProduct extends ProductWithStock {
   images?: string[];
+  thumbnailUrls?: string[];
   categoryId?: string;
   categoryName?: string;
   brandName?: string;
@@ -60,6 +62,7 @@ function mapApiProduct(p: any, source: FeedSource): FeedProduct {
     price: Number(p.price || 0),
     stock: p.stock,
     images: p.images,
+    thumbnailUrls: p.thumbnailUrls,
     categoryId: p.categoryId || p.category?.id,
     categoryName: p.category?.name,
     brandName: p.brand?.name,
@@ -87,9 +90,9 @@ function CompactProductCard({
       <Link href={`/products/${product.id}`} className="relative z-10 flex flex-1 flex-col">
         <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-white p-2">
           <AppLogoFallbackImage
-            src={product.images?.[0] || appLogoUrl}
+            src={getProductImageSource(product, appLogoUrl)}
             alt={product.name}
-            fallbackSrc={appLogoUrl}
+            fallbackSrc={getProductImageFallback(product, appLogoUrl)}
             className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
           />
           {showSourceBadge && (
@@ -113,13 +116,14 @@ function CompactProductCard({
 
       <div className="relative z-10 flex items-center justify-between gap-1 border-t border-accent/15 bg-transparent px-2.5 py-2">
         <span className="truncate text-sm font-bold text-accent">
-          {displayPrice > 0 ? `₦${formatPrice(displayPrice)}` : "Ask price"}
+          {displayPrice > 0 ? `₦${formatPrice(displayPrice)}` : "Price pending"}
         </span>
         <button
           type="button"
-          onClick={() => onAddToCart(product)}
+          onClick={() => onAddToCart({ ...product, price: displayPrice })}
+          disabled={displayPrice <= 0}
           aria-label={`Add ${product.name} to cart`}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShoppingCart className="h-3.5 w-3.5" />
         </button>
@@ -302,6 +306,7 @@ export function RecentlyViewedSection() {
         name: product.name,
         price: product.price,
         images: product.images,
+        thumbnailUrls: product.thumbnailUrls,
         category: product.categoryName,
       },
       1

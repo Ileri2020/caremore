@@ -24,7 +24,15 @@ const ITEMS_PER_PAGE = 30;
 
 type ProductStoreType = "PHARMACY" | "SUPERMARKET";
 
-const Stocks = ({ storeType = "PHARMACY" }: { storeType?: ProductStoreType }) => {
+const Stocks = ({
+  storeType = "PHARMACY",
+  showProductsWithoutImages = false,
+  showProductsWithoutPrice = false,
+}: {
+  storeType?: ProductStoreType
+  showProductsWithoutImages?: boolean
+  showProductsWithoutPrice?: boolean
+}) => {
   const searchParams = useSearchParams();
   const categoryFilter = searchParams.get("categoryName") ?? searchParams.get("category");
   const concernFilter = searchParams.get("concern"); // ✅ NEW: health concern filter
@@ -58,7 +66,8 @@ const Stocks = ({ storeType = "PHARMACY" }: { storeType?: ProductStoreType }) =>
       if (categoryFilter) url += `&categoryName=${encodeURIComponent(categoryFilter)}`;
       if (concernFilter) url += `&concern=${encodeURIComponent(concernFilter)}`;
 
-      url += "&requirePrice=true";
+      if (!showProductsWithoutImages) url += "&requireImages=true";
+      if (!showProductsWithoutPrice) url += "&requirePrice=true";
 
       if (isFeatured) url += '&featured=true';
       if (isDiscounted) url += '&discounted=true';
@@ -73,7 +82,7 @@ const Stocks = ({ storeType = "PHARMACY" }: { storeType?: ProductStoreType }) =>
     } finally {
       setLoading(false);
     }
-  }, [categoryFilter, brandFilter, concernFilter, isFeatured, isDiscounted, isAdmin, currentPage, storeType]);
+  }, [categoryFilter, brandFilter, concernFilter, isFeatured, isDiscounted, isAdmin, currentPage, storeType, showProductsWithoutImages, showProductsWithoutPrice]);
 
   useEffect(() => {
     fetchProducts();
@@ -183,7 +192,11 @@ const Stocks = ({ storeType = "PHARMACY" }: { storeType?: ProductStoreType }) =>
         </div>
       )}
 
-      {currentItems.length > 0 ? (
+      {error ? (
+        <div className="py-20 text-center" role="alert">
+          <h3 className="text-xl font-medium text-destructive">{error}</h3>
+        </div>
+      ) : currentItems.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 px-2 max-w-7xl w-full sm:gap-6 sm:px-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {currentItems.map((product) => (
             <ProductCard
@@ -195,9 +208,9 @@ const Stocks = ({ storeType = "PHARMACY" }: { storeType?: ProductStoreType }) =>
                 inStock: true, 
                 originalPrice: Number(product.price) * 1.2, 
                 rating: 5,
-                categoryName: product.category?.name || (storeType === "SUPERMARKET" ? "Supermarket" : "Pharmacy")
+                categoryName: categoryFilter || product.category?.name || (storeType === "SUPERMARKET" ? "Supermarket" : "Pharmacy")
               }}
-              onAddToCart={() => addItem(product, 1)}
+              onAddToCart={(selectedProduct) => addItem(selectedProduct, 1)}
               onAddToWishlist={() => handleAddToWishlist(product.id)}
             />
           ))}

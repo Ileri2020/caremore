@@ -260,3 +260,24 @@ export const sendAdminCustomEmail = async (to: string, data: {
         return null;
     }
 };
+
+export async function sendEmailVerificationCode(to: string, code: string) {
+    if (!process.env.GMAIL || !process.env.GOOGLE_APP_PASSWORD) {
+        throw new Error("Email delivery is not configured.");
+    }
+
+    return transporter.sendMail({
+        from: `"${name}" <${email}>`,
+        to,
+        subject: `Verify your ${name} account`,
+        text: `Your ${name} email verification code is ${code}. It expires in 15 minutes.`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
+                <h1 style="font-size: 22px;">Verify your email</h1>
+                <p>Use this code to finish creating your ${escapeHtml(name)} account:</p>
+                <p style="font-size: 28px; font-weight: 700; letter-spacing: 8px;">${escapeHtml(code)}</p>
+                <p>This code expires in 15 minutes. If you did not request it, you can ignore this email.</p>
+            </div>
+        `,
+    });
+}

@@ -15,6 +15,9 @@ import Link from "next/link";
 import { CiShoppingCart, } from "react-icons/ci"
 import { getProductPrice } from "@/lib/stock-pricing";
 import { useCart } from "@/hooks/use-cart";
+import { getProductImageFallback, getProductImageSource } from "@/lib/product-image";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 type stockCategory = {
   _id: string;
@@ -25,6 +28,8 @@ type stockCategory = {
   cost: number;
   qty: number;
   __v: number;
+  images?: string[];
+  thumbnailUrls?: string[];
 };
 
 export default function Similar(props: {similar : stockCategory[]}) {
@@ -35,12 +40,14 @@ export default function Similar(props: {similar : stockCategory[]}) {
   const { addItem } = useCart()
   // const navigate = useRouter()
 
-  const cart = (name : string, id : string, price : number, image : any) => {
+  const cart = (stock: stockCategory, id : string, price : number, image : string) => {
     addItem({
-      name,
+      name: stock.name,
       id,
       price,
       img: image,
+      images: stock.images,
+      thumbnailUrls: stock.thumbnailUrls,
     }, 1);
   }
   
@@ -60,11 +67,13 @@ export default function Similar(props: {similar : stockCategory[]}) {
       <CarouselContent className="">
       {similar.map((stock, index)=>{
           const stockId = stock._id || (stock as any).id;
+          const image = getProductImageSource(stock, stock.img || appLogoUrl);
+          const imageFallback = getProductImageFallback(stock, appLogoUrl);
           return(
             <CarouselItem key={index} className="basis-1/3 md:basis-1/5 lg:basis-1/7 flex flex-col overflow-clip justify-center items-center w-full ml-2 /bg-green-500">
               <Link href={`/products/${stockId}`}>
                 <div className="h-[100px] w-full mx-2 md:mx-0 flex justify-center items-center">
-                    <img src={stock.img || (stock as any).images?.[0] || "/placeholder.png"} alt="" className="h-full rounded-sm"/>
+                    <AppLogoFallbackImage src={image} alt={stock.name} fallbackSrc={imageFallback} className="h-full rounded-sm object-contain"/>
                 </div>
               </Link>
               
@@ -76,11 +85,19 @@ export default function Similar(props: {similar : stockCategory[]}) {
                         <Link href={`/products/${stockId}`}>
                           <div className="w-full text-center flex flex-col justify-center items-center">
                             <div className="font-semibold text-sm">{stock.name}</div>
-                            <div className="font-semibold text-foreground/80 text-sm">₦ {dynamicPrice.toLocaleString()}</div>
+                            <div className="font-semibold text-foreground/80 text-sm">
+                              {dynamicPrice > 0 ? `₦ ${dynamicPrice.toLocaleString()}` : "Price pending"}
+                            </div>
                           </div>
                         </Link>
                         <div className="flex flex-row w-full max-w-[1000px] gap-1">
-                          <Button onClick={() => cart(stock.name, stockId, stock.price, stock.img || (stock as any).images?.[0])} variant={"outline"} className="rounded-lg flex-1 w-full h-6 font-semibold text-accent-secondary border-accent-secondary hover:bg-accent-secondary/60 hover:text-background border-2"><CiShoppingCart /></Button>
+                          <Button
+                            disabled={dynamicPrice <= 0}
+                            aria-label={`Add ${stock.name} to cart`}
+                            onClick={() => cart(stock, stockId, dynamicPrice, image)}
+                            variant={"outline"}
+                            className="rounded-lg flex-1 w-full h-6 font-semibold text-accent-secondary border-accent-secondary hover:bg-accent-secondary/60 hover:text-background border-2"
+                          ><CiShoppingCart /></Button>
                         </div>
                       </>
                     );

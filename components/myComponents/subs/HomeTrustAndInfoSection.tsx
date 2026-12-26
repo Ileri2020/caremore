@@ -2,17 +2,23 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Building2,
   Clock,
   Headset,
   Lock,
-  MapPin,
   ShieldCheck,
   Truck,
   ArrowRight,
 } from "lucide-react";
-import { companyName, name } from "@/data/env";
+import {
+  companyName,
+  name,
+  pharmacyAddress,
+  pharmacyPhoneNumbers,
+  pharmacyWhatsappUrl,
+} from "@/data/env";
 
 const TRUST_STRIP_ITEMS = [
   {
@@ -96,7 +102,7 @@ export function HomeTrustAndInfoSection() {
           </div>
 
           <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-            {/* About FutureMed & Licensing */}
+            {/* About the pharmacy & licensing */}
             <div className="space-y-3 lg:col-span-6">
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {companyName} ({name}) is owned and managed by licensed Pharmacists dedicated to making safe, authentic medications, wellness essentials, and everyday healthcare supplies accessible to individuals, families, and healthcare providers.
@@ -122,13 +128,10 @@ export function HomeTrustAndInfoSection() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-6">
               <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20">
                 <div className="mb-2 flex items-center gap-2 text-primary">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  <h3 className="text-sm font-bold text-foreground">
-                    Physical Pharmacy Address
-                  </h3>
+                  <Image src="/contact-icons/address.svg" alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
                 </div>
                 <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  22 Akinagbe, Alapere, Ketu, Lagos State, Nigeria
+                  {pharmacyAddress}
                 </p>
               </div>
 
@@ -140,10 +143,28 @@ export function HomeTrustAndInfoSection() {
                   </h3>
                 </div>
                 <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  Online Storefront: Open 24/7 for browsing &amp; orders.
-                  <br />
-                  Pharmacy Support: Reach our team directly by phone or WhatsApp before in-person pickup.
+                  Online orders open 24/7
                 </p>
+                <div className="mt-3 flex items-center gap-3">
+                  <a
+                    href={`tel:${pharmacyPhoneNumbers[0].tel}`}
+                    aria-label={`Call ${name} at ${pharmacyPhoneNumbers[0].display}`}
+                    title={`Call ${pharmacyPhoneNumbers[0].display}`}
+                    className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Image src="/contact-icons/phone.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+                  </a>
+                  <a
+                    href={pharmacyWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Message ${name} on WhatsApp`}
+                    title="WhatsApp"
+                    className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Image src="/contact-icons/whatsapp.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+                  </a>
+                </div>
               </div>
 
               <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20 sm:col-span-2">
@@ -154,7 +175,7 @@ export function HomeTrustAndInfoSection() {
                   </h3>
                 </div>
                 <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  Doorstep delivery across Lagos State (including Alapere, Ketu, Mainland &amp; Island routes) with scheduled dispatch nationwide across Nigeria.
+                  Doorstep delivery across Lagos State, with scheduled dispatch nationwide across Nigeria.
                 </p>
               </div>
             </div>

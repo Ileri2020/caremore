@@ -7,14 +7,15 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Loader2, Trash2, Users } from "lucide-react"
+import { Loader2, Plus, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { STAFF_PERMISSION_KEYS, type StaffPermission } from "@/lib/staff-permissions"
 
 type Account = {
   id: string
   name: string | null
-  email: string
+  email: string | null
+  phone: string | null
   avatarUrl: string | null
   role: string
   staffPermissions: string[]
@@ -34,6 +35,8 @@ const universalPermissions = [
   { key: "stockCount", label: "Stock count" },
 ] as const
 
+const emptyDraft = { name: "", email: "", phone: "", password: "", role: "staff" }
+
 export function AdminAccountsTable() {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [loading, setLoading] = useState(true)
@@ -45,6 +48,10 @@ export function AdminAccountsTable() {
   const [roleFilter, setRoleFilter] = useState("all")
   const [createdFrom, setCreatedFrom] = useState("")
   const [createdTo, setCreatedTo] = useState("")
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [draft, setDraft] = useState(emptyDraft)
+  const [createPermissions, setCreatePermissions] = useState<StaffPermission[]>([])
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
@@ -95,7 +102,7 @@ export function AdminAccountsTable() {
 
   const deleteAccount = async (account: Account) => {
     const confirmed = window.confirm(
-      `Delete ${account.name || account.email}'s account? Their profile and personal account data will be removed. Existing sales orders will be retained without identifying customer details.`
+      `Delete ${account.name || account.email || account.phone || "this account"}? Their profile and personal account data will be removed. Existing sales orders will be retained without identifying customer details.`
     )
     if (!confirmed) return
     try {
@@ -119,8 +126,42 @@ export function AdminAccountsTable() {
       : current.filter((value) => value !== permission))
   }
 
+  const toggleCreatePermission = (permission: StaffPermission, checked: boolean) => {
+    setCreatePermissions((current) => checked
+      ? [...new Set([...current, permission])]
+      : current.filter((value) => value !== permission))
+  }
+
+  const createAccount = async () => {
+    if (draft.name.trim().length < 2 || (!draft.email.trim() && !draft.phone.trim()) || draft.password.length < 8) {
+      toast.error("Enter a name, an email or phone number, and a password of at least 8 characters.")
+      return
+    }
+
+    setCreating(true)
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...draft, staffPermissions: draft.role === "staff" ? createPermissions : [] }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to create account")
+      setAccounts((current) => [result, ...current])
+      setCreateOpen(false)
+      setDraft(emptyDraft)
+      setCreatePermissions([])
+      toast.success(`${result.role} account created`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to create account")
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const filteredAccounts = useMemo(() => accounts.filter((account) => {
-    const nameMatches = (account.name || "").toLowerCase().includes(nameFilter.trim().toLowerCase())
+    const filter = nameFilter.trim().toLowerCase()
+    const nameMatches = [account.name, account.email, account.phone].some((value) => value?.toLowerCase().includes(filter))
     const accountRole = account.role === "professional" ? "customer" : account.role
     const roleMatches = roleFilter === "all" || accountRole === roleFilter
     const created = new Date(account.createdAt)
@@ -137,12 +178,17 @@ export function AdminAccountsTable() {
 
   return (
     <section className="mt-8 rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-6 text-card-foreground shadow-md shadow-accent/35">
-      <div className="mb-5 flex items-center gap-3">
-        <Users className="h-6 w-6 text-primary" />
-        <div>
-          <h3 className="text-2xl font-black tracking-tight">Accounts</h3>
-          <p className="text-sm text-muted-foreground">Manage account roles and staff permissions</p>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Users className="h-6 w-6 text-primary" />
+          <div>
+            <h3 className="text-2xl font-black tracking-tight">Accounts</h3>
+            <p className="text-sm text-muted-foreground">Manage accounts, credentials, roles, and staff permissions</p>
+          </div>
         </div>
+        <Button type="button" className="shrink-0 gap-2" onClick={() => { setDraft(emptyDraft); setCreatePermissions([]); setCreateOpen(true) }}>
+          <Plus className="h-4 w-4" /><span className="hidden sm:inline">Create account</span>
+        </Button>
       </div>
 
       <div className="mb-4 grid gap-3 rounded-xl border border-accent/20 bg-background/50 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(180px,1fr)_160px_170px_170px_auto]">
@@ -170,7 +216,7 @@ export function AdminAccountsTable() {
           <thead>
             <tr className="border-b text-left text-muted-foreground">
               <th className="p-3 font-semibold">Account</th>
-              <th className="p-3 font-semibold">Email</th>
+              <th className="p-3 font-semibold">Contact</th>
               <th className="p-3 font-semibold">Role</th>
               <th className="p-3 font-semibold">Created</th>
               <th className="p-3 text-right font-semibold">Actions</th>
@@ -185,14 +231,17 @@ export function AdminAccountsTable() {
                   <div className="flex items-center gap-3">
                     <Avatar className="h-9 w-9">
                       <AvatarImage src={account.avatarUrl || undefined} alt="" />
-                      <AvatarFallback>{(account.name || account.email || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback>{(account.name || account.email || account.phone || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <span className="font-medium">{account.name || "—"}</span>
                   </div>
                 </td>
-                <td className="p-3">{account.email}</td>
                 <td className="p-3">
-                  <Button variant="ghost" className="h-auto p-0" onClick={() => openRoleDialog(account)} aria-label={`Change role for ${account.name || account.email}`}>
+                  <div>{account.email || "—"}</div>
+                  {account.phone && <div className="text-xs text-muted-foreground">{account.phone}</div>}
+                </td>
+                <td className="p-3">
+                  <Button variant="ghost" className="h-auto p-0" onClick={() => openRoleDialog(account)} aria-label={`Change role for ${account.name || account.email || account.phone}`}>
                     <Badge variant={account.role === "admin" ? "destructive" : account.role === "staff" ? "default" : "secondary"} className="capitalize">
                       {account.role === "professional" ? "customer" : account.role || "customer"}
                     </Badge>
@@ -200,7 +249,7 @@ export function AdminAccountsTable() {
                 </td>
                 <td className="p-3 text-muted-foreground">{new Date(account.createdAt).toLocaleDateString()}</td>
                 <td className="p-3 text-right">
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => void deleteAccount(account)} aria-label={`Delete ${account.name || account.email}`}>
+                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => void deleteAccount(account)} aria-label={`Delete ${account.name || account.email || account.phone}`}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </td>
@@ -219,7 +268,7 @@ export function AdminAccountsTable() {
           </DialogHeader>
           {selected && (
             <div className="space-y-5">
-              <p className="text-sm text-muted-foreground">{selected.name || "—"} · {selected.email}</p>
+              <p className="text-sm text-muted-foreground">{selected.name || "—"} · {selected.email || selected.phone}</p>
               <label className="block space-y-2 text-sm font-medium">
                 <span>Role</span>
                 <select className="w-full rounded-md border bg-background p-2" value={role} onChange={(event) => setRole(event.target.value)}>
@@ -257,6 +306,44 @@ export function AdminAccountsTable() {
             <Button disabled={saving} onClick={() => void saveChanges()}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={createOpen} onOpenChange={(open) => { if (!creating) setCreateOpen(open) }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader><DialogTitle>Create account</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <Input placeholder="Full name" autoComplete="name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+            <Input type="email" placeholder="Email address (optional)" autoComplete="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
+            <Input type="tel" placeholder="Phone number (optional)" autoComplete="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
+            <Input type="password" placeholder="Password (at least 8 characters)" autoComplete="new-password" minLength={8} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+            <select className="w-full rounded-md border bg-background p-2" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })}>
+              <option value="staff">Staff</option><option value="customer">Customer</option><option value="wholesaler">Wholesaler</option><option value="admin">Admin</option>
+            </select>
+            {draft.role === "staff" && (
+              <div className="space-y-3 rounded-xl border p-4">
+                <p className="text-sm font-semibold">Staff permissions</p>
+                {universalPermissions.map(({ key, label }) => (
+                  <label key={key} className="flex items-center gap-3 text-sm text-muted-foreground">
+                    <Checkbox checked disabled aria-label={`${label} available to all staff`} />
+                    <span>{label} <span className="text-xs">(all staff)</span></span>
+                  </label>
+                ))}
+                {STAFF_PERMISSION_KEYS.map((permission) => (
+                  <label key={permission} className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox checked={createPermissions.includes(permission)} onCheckedChange={(checked) => toggleCreatePermission(permission, checked === true)} />
+                    <span>{permissionLabels[permission]}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={creating} onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button disabled={creating} onClick={() => void createAccount()}>
+              {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create account
             </Button>
           </DialogFooter>
         </DialogContent>

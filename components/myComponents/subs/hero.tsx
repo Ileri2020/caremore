@@ -205,7 +205,7 @@ const HERO_PHASE_DURATIONS_MS: Record<HeroIntroPhase, number> = {
   "fade-out-brand": 2200,
   "welcome-pulse": 4000,
   "welcome-lit": 1950,
-  "welcome-slide-out": 1500,
+  "welcome-slide-out": 2200,
 };
 
 const heroIntroContainerVariants = {
@@ -365,7 +365,7 @@ export const HeroBannerSection = () => {
                 aria-hidden="true"
                 className="invisible flex items-center gap-2 sm:gap-3 pointer-events-none select-none"
               >
-                <div className="h-[120px] w-[120px] shrink-0 sm:h-20 sm:w-20 md:h-24 md:w-24" />
+                <div className="h-[120px] w-[120px] shrink-0 sm:h-20 sm:w-20 md:h-24 md:w-24 lg:h-36 lg:w-36" />
                 <div className="min-w-0">
                   <p className="font-roboto_mono font-bold tracking-tighter whitespace-nowrap text-3xl sm:text-5xl md:text-5xl">
                     {brandWord}
@@ -389,7 +389,7 @@ export const HeroBannerSection = () => {
                   left: isLogoCentered ? "50%" : "8px",
                   x: isLogoCentered ? "-50%" : isLogoExiting ? "-150%" : "0%",
                   y: "-50%",
-                  opacity: isBrandVisible ? 1 : 0,
+                  opacity: isLogoExiting ? 0 : isBrandVisible ? 1 : 0,
                   scale:
                     effectivePhase === "fade-out-brand"
                       ? 0.96
@@ -403,10 +403,13 @@ export const HeroBannerSection = () => {
                     : effectivePhase === "slide-left"
                       ? { duration: 2.0, ease: [0.22, 1, 0.36, 1] }
                       : isLogoExiting
-                        ? { duration: 1.3, ease: [0.4, 0, 1, 1] }
+                        ? {
+                            x: { duration: 1.0, ease: [0.4, 0, 1, 1] },
+                            opacity: { duration: 0.85, ease: "easeOut" },
+                          }
                         : { duration: 1.4, ease: "easeInOut" }
                 }
-                className="absolute top-1/2 z-10 flex h-[120px] w-[120px] shrink-0 items-center justify-center sm:h-20 sm:w-20 md:h-24 md:w-24"
+                className="absolute top-1/2 z-10 flex h-[120px] w-[120px] shrink-0 items-center justify-center sm:h-20 sm:w-20 md:h-24 md:w-24 lg:h-36 lg:w-36"
               >
                 <AppLogo
                   animate={prefersReducedMotion ? "static" : "pulse"}
@@ -420,16 +423,20 @@ export const HeroBannerSection = () => {
                 <motion.div
                   initial={false}
                   animate={{
-                    x: isWelcomeExiting ? "-105%" : 0,
+                    x: isWelcomeExiting ? "-100%" : 0,
                     y: "-50%",
+                    opacity: isWelcomeExiting ? 0 : 1,
                   }}
                   transition={{
                     x: isWelcomeExiting
-                      ? { duration: 1.3, ease: [0.4, 0, 1, 1] }
+                      ? { duration: 0.9, delay: 1.0, ease: [0.4, 0, 1, 1] }
+                      : { duration: 0 },
+                    opacity: isWelcomeExiting
+                      ? { duration: 0.85, delay: 1.0, ease: "easeOut" }
                       : { duration: 0 },
                     y: { duration: 0 },
                   }}
-                  className="absolute left-0 top-1/2 h-[120px] w-full min-w-0 pl-[128px] sm:h-20 sm:pl-[92px] md:h-24 md:pl-[108px]"
+                  className="absolute left-0 top-1/2 h-[120px] w-full min-w-0 pl-[128px] sm:h-20 sm:pl-[92px] md:h-24 md:pl-[108px] lg:h-36 lg:pl-[160px]"
                 >
                   <motion.div className="flex h-full min-w-0 flex-col items-start justify-center">
                     <motion.div className="flex flex-col items-start sm:flex-row sm:items-baseline">

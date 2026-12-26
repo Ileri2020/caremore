@@ -7,6 +7,7 @@ export interface CartItem {
   category?: string;
   id: string;
   images?: string[];
+  thumbnailUrls?: string[];
   img?: string;
   name: string;
   price: number;

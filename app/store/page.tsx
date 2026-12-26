@@ -5,6 +5,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MessageCircle, FlaskConical } from "lucide-react"
 
+const SHOW_PRODUCTS_WITHOUT_IMAGES = true
+const SHOW_PRODUCTS_WITHOUT_PRICE = true
 
 const Store = () => {
   return (
@@ -51,7 +53,10 @@ const Store = () => {
         
         <div className="relative w-full h-full flex flex-col justify-center items-center">
           {/* <Filters /> */}
-          <Stocks />
+          <Stocks
+            showProductsWithoutImages={SHOW_PRODUCTS_WITHOUT_IMAGES}
+            showProductsWithoutPrice={SHOW_PRODUCTS_WITHOUT_PRICE}
+          />
         </div>
       </div>
     </motion.section>

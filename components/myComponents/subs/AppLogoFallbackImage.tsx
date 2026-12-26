@@ -34,7 +34,11 @@ export function AppLogoFallbackImage({
       src={imageSrc}
       onError={(event) => {
         onError?.(event);
-        if (imageSrc !== fallbackSrc) setImageSrc(fallbackSrc);
+        if (imageSrc !== fallbackSrc) {
+          setImageSrc(fallbackSrc);
+        } else if (imageSrc !== appLogoUrl) {
+          setImageSrc(appLogoUrl);
+        }
       }}
     />
   );

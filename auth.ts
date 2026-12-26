@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt, { compare } from "bcryptjs";
 import { PrismaClient } from '@prisma/client';
+import { normalizeAccountIdentifier } from "@/lib/account-identity";
 
 const prisma = new PrismaClient();
 
@@ -18,20 +19,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "email" },
+        identifier: { label: "Email or phone", type: "text" },
         password: { label: "Password", type: "password" },
       },
 
       authorize: async (credentials) => {
-        const email = credentials.email as string;
+        const identifier = credentials.identifier as string;
         const password = credentials.password as string;
 
-        if (!email || !password) {
-          throw new CredentialsSignin("Please provide both email & password");
+        const normalizedIdentifier = identifier ? normalizeAccountIdentifier(identifier) : null;
+        if (!normalizedIdentifier || !password) {
+          throw new CredentialsSignin("Please provide a valid email or phone number and password.");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email },
+        const user = await prisma.user.findFirst({
+          where: normalizedIdentifier.email
+            ? { email: normalizedIdentifier.email }
+            : { phone: normalizedIdentifier.phone },
           include: { addresses: true },
         });
 
@@ -40,13 +44,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         if (!user.password) {
-          throw new Error("This account was created with Google. Please sign in with Google.");
+          throw new CredentialsSignin("This account uses social sign-in. Please continue with Google.");
         }
 
         const isMatched = await compare(password, user.password);
 
         if (!isMatched) {
-          throw new Error("Password did not match");
+          throw new CredentialsSignin("Invalid email or password.");
+        }
+
+        if (normalizedIdentifier.email && user.emailVerified === false) {
+          throw new CredentialsSignin("Please verify your email address before signing in.");
         }
 
         const userData = {

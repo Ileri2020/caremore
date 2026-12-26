@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Minus, Plus, X } from "lucide-react"
 import { useCart } from "@/hooks/use-cart"
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage"
 
 const Cartitem = (props:{name: string, price: number, qty: number, totalPrice: number, id: string, img: string, bulkPriceId?: string, bulkName?: string}) => {
     const { updateQuantity, removeItem } = useCart();
@@ -21,7 +22,7 @@ const Cartitem = (props:{name: string, price: number, qty: number, totalPrice: n
 
   return (
     <div className="h-36 flex flex-row w-full max-w-4xl /px-1 gap-2 bg-secondary rounded-sm mb-2">
-      <div className="w-36 h-36 overflow-clip flex justify-center items-center"><img src={props.img} className="h-full" alt="" /></div>
+      <div className="w-36 h-36 overflow-clip flex justify-center items-center"><AppLogoFallbackImage src={props.img} className="h-full" alt="" /></div>
       <div className="flex flex-col h-full w-full flex-1">
         <div className="flex flex-1 flex-row justify-between">
           <div className="h-full flex flex-col justify-between">
