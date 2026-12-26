@@ -43,18 +43,24 @@ export async function POST(request: Request) {
             );
         }
 
-        const user = await prisma.user.create({
-            data: {
-                name: pending.name,
-                email: pending.email,
-                phone: pending.phone,
-                contact: pending.phone,
-                password: pending.passwordHash,
-                emailVerified: true,
-                role: "customer",
-            },
-            select: { id: true, name: true, email: true, phone: true, role: true },
-        });
+        const user = pending.accountId
+            ? await prisma.user.update({
+                where: { id: pending.accountId },
+                data: { emailVerified: true },
+                select: { id: true, name: true, email: true, phone: true, role: true },
+            })
+            : await prisma.user.create({
+                data: {
+                    name: pending.name,
+                    email: pending.email,
+                    phone: pending.phone,
+                    contact: pending.phone,
+                    password: pending.passwordHash,
+                    emailVerified: true,
+                    role: "customer",
+                },
+                select: { id: true, name: true, email: true, phone: true, role: true },
+            });
 
         await prisma.emailVerificationRequest.delete({ where: { id: pending.id } });
         return NextResponse.json({ user, verified: true }, { status: 201 });

@@ -24,7 +24,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
 
       authorize: async (credentials) => {
-        const identifier = credentials.identifier as string;
+        const identifier = (credentials.identifier ?? ("email" in credentials ? credentials.email : undefined)) as string;
         const password = credentials.password as string;
 
         const normalizedIdentifier = identifier ? normalizeAccountIdentifier(identifier) : null;
@@ -40,7 +40,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         });
 
         if (!user) {
-          throw new Error("Invalid email or password");
+          throw new CredentialsSignin("Invalid email or password.");
         }
 
         if (!user.password) {

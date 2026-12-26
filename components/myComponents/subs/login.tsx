@@ -28,6 +28,8 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
   const [identifier, setIdentifier] = useState("")
   const [password, setPassword] = useState("")
   const [errorMessage, setErrorMessage] = useState("")
+  const [verificationCode, setVerificationCode] = useState("")
+  const [verificationRequested, setVerificationRequested] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -37,7 +39,7 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
 
     try {
       const result = await signIn("credentials", { identifier, password, redirect: false })
-      if (result?.error) throw new Error("Invalid email or phone number, or your email is not verified.")
+      if (result?.error) throw new Error("Unable to sign in. Check your email or phone number and password. Email accounts must be verified.")
 
       const session = await getSession()
       if (!session?.user?.id) throw new Error("Login succeeded, but your session could not be loaded. Please try again.")
@@ -45,9 +47,65 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
       setUser({ ...session.user, avatarUrl: session.user.avatarUrl || session.user.image })
       setIdentifier("")
       setPassword("")
+      setVerificationCode("")
+      setVerificationRequested(false)
       toast.success("Login successful.")
     } catch (error) {
       const message = error instanceof Error ? error.message : "Login failed. Please try again."
+      setErrorMessage(message)
+      toast.error(message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const requestEmailVerification = async () => {
+    setErrorMessage("")
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: identifier }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to request a verification code.")
+      setVerificationRequested(true)
+      toast.success(result.message || "Check your email for a verification code.")
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to request a verification code."
+      setErrorMessage(message)
+      toast.error(message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const verifyEmail = async () => {
+    setErrorMessage("")
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: identifier, code: verificationCode }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to verify this email.")
+
+      const loginResult = await signIn("credentials", { identifier, password, redirect: false })
+      if (loginResult?.error) throw new Error("Email verified. Sign in with your password to continue.")
+
+      const session = await getSession()
+      if (!session?.user?.id) throw new Error("Email verified, but your session could not be loaded. Please sign in.")
+      setUser({ ...session.user, avatarUrl: session.user.avatarUrl || session.user.image })
+      setVerificationRequested(false)
+      setVerificationCode("")
+      setIdentifier("")
+      setPassword("")
+      toast.success("Email verified and signed in.")
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to verify this email."
       setErrorMessage(message)
       toast.error(message)
     } finally {
@@ -59,7 +117,9 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
     <div className="mx-auto flex w-full max-w-xl flex-col items-center justify-center py-5">
       <DrawerHeader>
         <DrawerTitle className="w-full text-center">Login to <span className="text-primary">{name}</span></DrawerTitle>
-        <DrawerDescription>Sign in with your email address or phone number.</DrawerDescription>
+        <DrawerDescription>
+          {verificationRequested ? "Enter the code sent to your email address." : "Sign in with your email address or phone number."}
+        </DrawerDescription>
       </DrawerHeader>
 
       {errorMessage && <p role="alert" className="mb-3 w-full rounded-md bg-destructive/10 p-3 text-sm text-destructive">{errorMessage}</p>}
@@ -79,10 +139,38 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
             <Input id="login-password" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} className="pl-10" required />
           </div>
         </div>
+        {verificationRequested && (
+          <div className="space-y-2">
+            <Label htmlFor="login-verification-code">Email verification code</Label>
+            <Input
+              id="login-verification-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="6-digit code"
+              value={verificationCode}
+              onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              maxLength={6}
+              required
+            />
+          </div>
+        )}
         <DrawerFooter className="mt-2 flex w-full flex-row gap-2 px-0">
-          <Button type="submit" className="w-full flex-1" disabled={isLoading}>
-            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Logging in...</> : "Login →"}
-          </Button>
+          {verificationRequested ? (
+            <Button type="button" className="w-full flex-1" disabled={isLoading || verificationCode.length !== 6} onClick={() => void verifyEmail()}>
+              {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Verifying...</> : "Verify email"}
+            </Button>
+          ) : (
+            <>
+              <Button type="submit" className="w-full flex-1" disabled={isLoading}>
+                {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Logging in...</> : "Login →"}
+              </Button>
+              {identifier.includes("@") && (
+                <Button type="button" variant="outline" disabled={isLoading} onClick={() => void requestEmailVerification()}>
+                  Resend verification
+                </Button>
+              )}
+            </>
+          )}
         </DrawerFooter>
       </form>
 
