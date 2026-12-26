@@ -34,26 +34,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         const user = await prisma.user.findFirst({
           where: normalizedIdentifier.email
-            ? { email: normalizedIdentifier.email }
+            ? { email: { equals: normalizedIdentifier.email, mode: "insensitive" } }
             : { phone: normalizedIdentifier.phone },
           include: { addresses: true },
         });
 
         if (!user) {
+          console.warn("[auth] Credentials rejected: account not found.");
           throw new CredentialsSignin("Invalid email or password.");
         }
 
         if (!user.password) {
+          console.warn("[auth] Credentials rejected: account has no password credential.");
           throw new CredentialsSignin("This account uses social sign-in. Please continue with Google.");
         }
 
         const isMatched = await compare(password, user.password);
 
         if (!isMatched) {
+          console.warn("[auth] Credentials rejected: password did not match.");
           throw new CredentialsSignin("Invalid email or password.");
         }
 
         if (normalizedIdentifier.email && user.emailVerified === false) {
+          console.warn("[auth] Credentials rejected: email is unverified.");
           throw new CredentialsSignin("Please verify your email address before signing in.");
         }
 

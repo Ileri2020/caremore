@@ -8,6 +8,7 @@ import { CredentialsSignin } from "next-auth";
 import { signIn } from "@/auth";
 import { compare, hash } from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
+import { normalizeAccountEmail } from "@/lib/account-identity";
 // import { compareSync, hashSync } from "bcryptjs";
 const prisma = new PrismaClient();
 
@@ -33,8 +34,9 @@ const login = async (formData: FormData) => {
 const register = async (formData: FormData) => {
   const username = formData.get("username") as string;
   // const lastName = formData.get("lastname") as string;
-  const email = formData.get("email") as string;
+  const rawEmail = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const email = normalizeAccountEmail(rawEmail || "");
 
   if ( !username || !email || !password) {
     throw new Error("Please fill all fields");
