@@ -92,7 +92,12 @@ body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-s
     left: 0;
     height: 0.14em;
     border-radius: 9999px;
-    background: linear-gradient(90deg, hsl(var(--accent-green)), hsl(var(--accent-yellow)));
+    background: linear-gradient(
+      90deg,
+      hsl(var(--accent-green)),
+      hsl(var(--accent-tertiary)),
+      hsl(var(--accent-yellow))
+    );
     z-index: 0;
     box-shadow:
       0 -3px 5px hsl(var(--foreground) / 0.75),
