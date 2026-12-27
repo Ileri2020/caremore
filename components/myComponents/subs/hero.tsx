@@ -320,7 +320,7 @@ export const HeroBannerSection = () => {
     effectivePhase === "fade-out-brand";
 
   return (
-    <section aria-label="Featured pharmacy hero and pharmacist support" className="mx-auto flex w-full items-center justify-center bg-background text-foreground">
+    <section aria-label="Featured pharmacy hero and pharmacist support" className="hero-section mx-auto flex w-full items-center justify-center bg-background text-foreground">
       {/* Full-width, text-led deep forest-green banner */}
       <div className="relative w-full overflow-clip rounded-sm bg-gradient-to-br from-transparent via-accent/20 to-accent/50">
         {/* Quiet subtle tonal glow layers for depth */}
@@ -483,7 +483,7 @@ export const HeroBannerSection = () => {
                       transition={{ duration: 0 }}
                       className="font-roboto_mono font-semibold tracking-tighter whitespace-nowrap text-4xl sm:text-5xl md:text-5xl"
                     >
-                      <span className="text-accent-green inline-block skew-x-12">Pharmacy</span>
+                      <span className="text-accent-tertiary inline-block skew-x-12">Pharmacy</span>
                     </motion.span>
                   </motion.div>
                 </motion.div>

@@ -140,6 +140,10 @@ body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-s
   }
 }
 
+section:not(.hero-section) h2:not([class*="text-primary"]):not([class*="text-accent"]) {
+  color: hsl(var(--accent-tertiary));
+}
+
 @layer base {
   :root {
     --logo-circle-initial-rotation: -60deg;
@@ -171,6 +175,7 @@ body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-s
     --forest-foreground: 210 40% 98%;
     /* Logo lemon accent for contrast */
     --accent-secondary: 103 97% 43%;
+    --accent-tertiary: 0 72% 45%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
@@ -211,6 +216,7 @@ body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-s
     --forest-deep: 194 90% 22%;
     --forest-foreground: 210 40% 98%;
     --accent-secondary: 192 98% 39%;
+    --accent-tertiary: 0 80% 65%;
     --accent-foreground: 222 47% 10%;
     --destructive: 0 65% 40%;
     --destructive-foreground: 210 40% 98%;

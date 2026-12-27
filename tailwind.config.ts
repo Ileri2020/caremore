@@ -75,6 +75,7 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--accent))',
   				foreground: 'hsl(var(--accent-foreground))',
 				secondary: "hsl(var(--accent-secondary))",
+				tertiary: "hsl(var(--accent-tertiary))",
 				green: "hsl(var(--accent-green))",
 				yellow: "hsl(var(--accent-yellow))",
   			},
