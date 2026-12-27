@@ -109,7 +109,7 @@ export const SignupForm = ({
     step === "form"
       ? "Sign up using your email address or phone number."
       : step === "verify"
-        ? `Enter the six-digit code sent to ${formData.email}.`
+        ? `Enter the six-digit code sent to ${formData.email}. If you don't see it in your inbox, check your Spam or Junk folder.`
         : "Your account has been created successfully."
 
   return (
@@ -181,6 +181,9 @@ export const SignupForm = ({
       {step === "verify" && (
         <form onSubmit={verifyEmail} className="flex w-full max-w-xl flex-col gap-4 rounded-xl bg-secondary p-6">
           <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit verification code" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} minLength={6} maxLength={6} required />
+          <p className="text-sm text-muted-foreground">
+            If the email is in Spam or Junk, mark it as “Not spam” to move it to your inbox.
+          </p>
           <DrawerFooter className="flex w-full flex-row gap-2 px-0">
             <Button type="button" variant="outline" className="flex-1" onClick={backToSignup} disabled={isSubmitting}>Back</Button>
             <Button type="submit" className="flex-1" disabled={isSubmitting || verificationCode.length !== 6}>{isSubmitting ? "Verifying..." : "Verify email"}</Button>
