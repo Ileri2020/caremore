@@ -8,6 +8,8 @@ export const supermarketName = name.replace(/ Pharmacy$/, " Supermarket")
 export const formerBusinessName = "Feature Stack Pharmacy"
 export const preferredSocialHandle = "@futuremedpharmacy"
 export const pharmacyTagline = "Your neighbourhood pharmacy"
+export const useLogo2 = true
+export const enableAnimatedBackgrounds = false
 export const appNameUpper = name.toUpperCase()
 export const appNameLower = name.toLowerCase()
 export const appSlug = appNameLower.replace(/[^a-z0-9]+/g, "")
@@ -22,7 +24,8 @@ export const appDomain = "healthcliquecare.com"
 export const appOrigin = `https://${appDomain}`
 export const appUrl = `${appOrigin}/`
 export const appDisplayDomain = `www.${appDomain}`
-export const appLogoUrl = "/app-logo.webp"
+export const appLogo2Url = "/logo2.png"
+export const appLogoUrl = useLogo2 ? appLogo2Url : "/app-logo.webp"
 export const appLogoLayers = {
   circle: "/logo-circle.webp",
   drug: "/logo-drug.webp",

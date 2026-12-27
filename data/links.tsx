@@ -13,7 +13,7 @@ export default {Links : [
     },
     {
       name: <AiOutlineShop />,
-      title: "Store",
+      title: "Pharmacy",
       path: "/store",
     },
     {

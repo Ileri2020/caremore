@@ -1,6 +1,6 @@
 "use client";
 
-import { appLogoLayers, name } from "@/data/env";
+import { appLogo2Url, appLogoLayers, name, useLogo2 } from "@/data/env";
 import { cn } from "@/lib/utils";
 
 export type AppLogoAnimateMode = "infinite" | "static" | "pulse";
@@ -26,8 +26,7 @@ const DRUG_ANIMATION_CLASSES: Record<AppLogoAnimateMode, string> = {
 };
 
 /**
- * Renders the brand logo by layering the circle WebP underneath the capsule
- * WebP with configurable animation modes (`infinite`, `static`, or `pulse`).
+ * Renders the configured static logo or the animated layered logo variant.
  */
 export function AppLogo({
   className,
@@ -36,6 +35,22 @@ export function AppLogo({
   circleClassName,
   drugClassName,
 }: AppLogoProps) {
+  if (useLogo2) {
+    return (
+      <span
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+        className={cn(
+          "inline-flex aspect-square shrink-0 select-none items-center justify-center overflow-hidden",
+          className
+        )}
+      >
+        <img src={appLogo2Url} alt="" aria-hidden="true" className="h-full w-full object-contain" />
+      </span>
+    );
+  }
+
   return (
     <span
       role={alt ? "img" : undefined}

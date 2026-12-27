@@ -13,7 +13,7 @@ import { SessionProvider } from "next-auth/react"
 import { usersession } from "@/session";
 import { Session } from "next-auth";
 import { LoginPopup } from "@/components/myComponents/subs/LoginPopup";
-import { appLogoUrl, name } from "@/data/env";
+import { appLogoUrl, enableAnimatedBackgrounds, name } from "@/data/env";
 
 // import {Roboto} from "next/font/google"
 
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   title: name,
   description: "Your one stop shop for health needs",
   icons: {
-    icon: [{ url: appLogoUrl, type: "image/webp" }],
+    icon: [{ url: appLogoUrl, type: appLogoUrl.endsWith(".png") ? "image/png" : "image/webp" }],
     shortcut: appLogoUrl,
     apple: appLogoUrl,
   },
@@ -56,6 +56,7 @@ export default async function RootLayout({
         <AppContextProvider>
           <body
             className={`font-roboto_mono w-screen overflow-x-clip p-0 m-0`}
+            data-animated-backgrounds={enableAnimatedBackgrounds ? "true" : "false"}
             // ${geistSans.variable} ${geistMono.variable}
           >
             <Providers>

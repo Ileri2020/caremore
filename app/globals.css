@@ -6,6 +6,27 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+body[data-animated-backgrounds="false"] [class*="bg-gradient-to-"]:not(.animate-shimmer),
+body[data-animated-backgrounds="false"] .animated-bg-gradient {
+  background-image: none !important;
+  animation: none;
+}
+
+@keyframes app-background-gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-shimmer) {
+  background-size: 200% 200%;
+  animation: app-background-gradient-shift 18s ease-in-out infinite;
+}
+
 /* Shimmer animation for skeleton loaders */
 @keyframes shimmer {
   -100% {
@@ -111,6 +132,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hero-brand-underline::after {
     transform: scaleX(1);
+    animation: none;
+  }
+
+  body[data-animated-backgrounds="true"] [class*="bg-gradient-to-"]:not(.animate-shimmer) {
     animation: none;
   }
 }
