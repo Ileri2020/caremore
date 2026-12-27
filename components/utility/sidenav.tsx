@@ -100,8 +100,8 @@ const Sidenav = () => {
                         <AppLogo alt={name} className="mx-2 my-1 h-16 w-16 shrink-0 overflow-visible" />
                         <span className="flex min-w-0 flex-col whitespace-normal leading-tight">
                             <span className="whitespace-nowrap">
-                                <span className="text-accent-green">{brandLead}</span>
-                                <span className="text-accent-yellow">{brandTail}</span>
+                                <span className="text-accent">{brandLead}</span>
+                                <span className="text-accent">{brandTail}</span>
                             </span>
                             <span className="text-lg">{brandSuffix.trim()}</span>
                         </span>

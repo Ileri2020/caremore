@@ -59,8 +59,8 @@ const Navbar = (): JSX.Element => {
           >
             <AppLogo alt={name} animate="static" className="mx-1 my-0.5 h-14 w-14 shrink-0 overflow-visible" />
             <span className="font-roboto_mono text-3xl font-black tracking-tighter italic whitespace-nowrap md:text-2xl">
-              <span className="text-accent-green">{brandLead}</span>
-              {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
+              <span className="text-accent">{brandLead}</span>
+              {brandTail && <span className="text-accent">{brandTail}</span>}
             </span>
           </Link>
 

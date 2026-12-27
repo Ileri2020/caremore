@@ -30,6 +30,10 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
   const [errorMessage, setErrorMessage] = useState("")
   const [verificationCode, setVerificationCode] = useState("")
   const [verificationRequested, setVerificationRequested] = useState(false)
+  const [passwordResetRequested, setPasswordResetRequested] = useState(false)
+  const [passwordResetCode, setPasswordResetCode] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmNewPassword, setConfirmNewPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -81,6 +85,76 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
     }
   }
 
+  const requestPasswordReset = async () => {
+    setErrorMessage("")
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/auth/request-password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: identifier }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to request a password reset.")
+      setPasswordResetRequested(true)
+      toast.success(result.message || "If an eligible account exists, a reset code has been emailed.")
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to request a password reset."
+      setErrorMessage(message)
+      toast.error(message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const resetPassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setErrorMessage("")
+    if (newPassword !== confirmNewPassword) {
+      const message = "The new passwords do not match."
+      setErrorMessage(message)
+      toast.error(message)
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: identifier,
+          code: passwordResetCode,
+          password: newPassword,
+          confirmPassword: confirmNewPassword,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to reset your password.")
+
+      setPasswordResetRequested(false)
+      setPasswordResetCode("")
+      setNewPassword("")
+      setConfirmNewPassword("")
+      setPassword("")
+      toast.success(result.message || "Password reset. You can now sign in.")
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to reset your password."
+      setErrorMessage(message)
+      toast.error(message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const cancelPasswordReset = () => {
+    setPasswordResetRequested(false)
+    setPasswordResetCode("")
+    setNewPassword("")
+    setConfirmNewPassword("")
+    setErrorMessage("")
+  }
+
   const verifyEmail = async () => {
     setErrorMessage("")
     setIsLoading(true)
@@ -118,27 +192,62 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
       <DrawerHeader>
         <DrawerTitle className="w-full text-center">Login to <span className="text-primary">{name}</span></DrawerTitle>
         <DrawerDescription>
-          {verificationRequested ? "Enter the code sent to your email address." : "Sign in with your email address or phone number."}
+          {verificationRequested
+            ? "Enter the code sent to your email address."
+            : passwordResetRequested
+              ? `Enter the reset code sent to ${identifier} and choose a new password. Check Spam or Junk if it is not in your inbox.`
+              : "Sign in with your email address or phone number."}
         </DrawerDescription>
       </DrawerHeader>
 
       {errorMessage && <p role="alert" className="mb-3 w-full rounded-md bg-destructive/10 p-3 text-sm text-destructive">{errorMessage}</p>}
 
-      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 rounded-xl bg-secondary p-6">
+      <form onSubmit={passwordResetRequested ? resetPassword : handleSubmit} className="flex w-full flex-col gap-4 rounded-xl bg-secondary p-6">
         <div className="space-y-2">
           <Label htmlFor="login-identifier" className="font-bold">Email or phone number</Label>
           <div className="relative">
             <UserRound className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input id="login-identifier" autoComplete="username" placeholder="Email address or phone number" value={identifier} onChange={(event) => setIdentifier(event.target.value)} className="pl-10" required />
+            <Input id="login-identifier" autoComplete="username" placeholder="Email address or phone number" value={identifier} onChange={(event) => setIdentifier(event.target.value)} className="pl-10" required disabled={passwordResetRequested} />
           </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="login-password" className="font-bold">Password</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input id="login-password" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} className="pl-10" required />
+        {passwordResetRequested ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="password-reset-code">Password reset code</Label>
+              <Input
+                id="password-reset-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6-digit code"
+                value={passwordResetCode}
+                onChange={(event) => setPasswordResetCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                maxLength={6}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-password">New password</Label>
+              <Input id="new-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirm-new-password">Confirm new password</Label>
+              <Input id="confirm-new-password" type="password" autoComplete="new-password" placeholder="Re-enter new password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="login-password" className="font-bold">Password</Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input id="login-password" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} className="pl-10" required />
+            </div>
+            {!verificationRequested && identifier.includes("@") && (
+              <Button type="button" variant="link" className="h-auto p-0 text-sm" disabled={isLoading} onClick={() => void requestPasswordReset()}>
+                Forgot your password?
+              </Button>
+            )}
           </div>
-        </div>
+        )}
         {verificationRequested && (
           <div className="space-y-2">
             <Label htmlFor="login-verification-code">Email verification code</Label>
@@ -155,7 +264,14 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
           </div>
         )}
         <DrawerFooter className="mt-2 flex w-full flex-row gap-2 px-0">
-          {verificationRequested ? (
+          {passwordResetRequested ? (
+            <>
+              <Button type="button" variant="outline" className="flex-1" disabled={isLoading} onClick={cancelPasswordReset}>Back to sign in</Button>
+              <Button type="submit" className="flex-1" disabled={isLoading || passwordResetCode.length !== 6}>
+                {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Resetting...</> : "Reset password"}
+              </Button>
+            </>
+          ) : verificationRequested ? (
             <Button type="button" className="w-full flex-1" disabled={isLoading || verificationCode.length !== 6} onClick={() => void verifyEmail()}>
               {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Verifying...</> : "Verify email"}
             </Button>

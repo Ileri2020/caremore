@@ -282,3 +282,24 @@ export async function sendEmailVerificationCode(to: string, code: string) {
         `,
     });
 }
+
+export async function sendPasswordResetCode(to: string, code: string) {
+    if (!gmailUser || !process.env.GOOGLE_APP_PASSWORD) {
+        throw new Error("Email delivery is not configured.");
+    }
+
+    return transporter.sendMail({
+        from: `"${name}" <${gmailUser}>`,
+        to,
+        subject: `Reset your ${name} password`,
+        text: `Your ${name} password reset code is ${code}. It expires in 15 minutes. If you did not request this, you can ignore this email.`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
+                <h1 style="font-size: 22px;">Reset your password</h1>
+                <p>Use this code to reset your ${escapeHtml(name)} account password:</p>
+                <p style="font-size: 28px; font-weight: 700; letter-spacing: 8px;">${escapeHtml(code)}</p>
+                <p>This code expires in 15 minutes. If you did not request this, you can ignore this email.</p>
+            </div>
+        `,
+    });
+}

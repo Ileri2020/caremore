@@ -63,6 +63,18 @@ model EmailVerificationRequest {
   createdAt    DateTime @default(now())
 }
 
+model PasswordResetRequest {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  userId    String   @db.ObjectId
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 model Post {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   title       String?

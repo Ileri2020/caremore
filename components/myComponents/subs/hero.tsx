@@ -349,7 +349,7 @@ export const HeroBannerSection = () => {
                 PCN registered pharmacy
               </Badge>
               <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                Your health, our priority
+                Your health, our commitment
               </span>
             </motion.div>
 
@@ -468,8 +468,8 @@ export const HeroBannerSection = () => {
                           transition={{ duration: 1.4, ease: "easeOut" }}
                           className="relative z-10 inline-flex origin-left"
                         >
-                          <span className="text-accent-green">{brandLead}</span>
-                          {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
+                          <span className="text-accent">{brandLead}</span>
+                          {brandTail && <span className="text-accent">{brandTail}</span>}
                         </motion.span>
                       </motion.span>
                     </motion.div>
