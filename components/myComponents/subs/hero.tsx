@@ -314,10 +314,6 @@ export const HeroBannerSection = () => {
     effectivePhase === "welcome-lit" ||
     effectivePhase === "welcome-slide-out";
   const isWelcomeExiting = effectivePhase === "welcome-slide-out";
-  const isPharmacyVisible =
-    prefersReducedMotion ||
-    effectivePhase === "brand-display" ||
-    effectivePhase === "fade-out-brand";
 
   return (
     <section aria-label="Featured pharmacy hero and pharmacist support" className="hero-section mx-auto flex w-full items-center justify-center bg-background text-foreground">
@@ -404,8 +400,8 @@ export const HeroBannerSection = () => {
                       ? { duration: 2.0, ease: [0.22, 1, 0.36, 1] }
                       : isLogoExiting
                         ? {
-                            x: { duration: 1.0, ease: [0.4, 0, 1, 1] },
-                            opacity: { duration: 0.85, ease: "easeOut" },
+                            x: { duration: 0.9, delay: 1.0, ease: [0.4, 0, 1, 1] },
+                            opacity: { duration: 0.85, delay: 1.0, ease: "easeOut" },
                           }
                         : { duration: 1.4, ease: "easeInOut" }
                 }
@@ -478,9 +474,10 @@ export const HeroBannerSection = () => {
                       </motion.span>
                     </motion.div>
                     <motion.span
-                      aria-hidden={!isPharmacyVisible}
-                      animate={{ opacity: isPharmacyVisible && !isWelcomePhase ? 1 : 0 }}
-                      transition={{ duration: 0 }}
+                      aria-hidden={!isWordmarkVisible}
+                      animate={{ scale: isWelcomePhase ? 1.22 : 1 }}
+                      transition={{ duration: 1.4, ease: "easeOut" }}
+                      style={{ transformOrigin: "left center" }}
                       className="font-roboto_mono font-semibold tracking-tighter whitespace-nowrap text-4xl sm:text-5xl md:text-5xl"
                     >
                       <span className="text-accent-tertiary inline-block skew-x-12">Pharmacy</span>
