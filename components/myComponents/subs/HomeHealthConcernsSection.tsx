@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
-import { appLogoUrl } from "@/data/env";
+import { appLogoUrl, enableAnimatedBackgrounds } from "@/data/env";
 
 interface HealthConcernItem {
   name: string;
@@ -23,6 +23,9 @@ interface HealthConcernItem {
 
 function HealthConcernCard({ concern }: { concern: HealthConcernItem }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const cardBackgroundClass = enableAnimatedBackgrounds
+    ? "bg-gradient-to-br from-background/5 via-accent/15 to-accent/30"
+    : "bg-accent/30";
 
   useEffect(() => {
     if (concern.images.length <= 1) return;
@@ -41,7 +44,7 @@ function HealthConcernCard({ concern }: { concern: HealthConcernItem }) {
   }, [concern.images.length]);
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50">
+    <div className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-accent/30 ${cardBackgroundClass} shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50`}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-10 -right-10 z-0 h-32 w-32 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"

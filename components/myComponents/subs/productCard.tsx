@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { getProductPrice, isProductInStock, formatPrice } from "@/lib/stock-pricing";
 import Link from "next/link";
 import * as React from "react";
-import { MessageCircle, ShoppingCart, Heart, Star, Edit3, Trash2, Eye, FileText, Link as LinkIcon } from "lucide-react";
+import { MessageCircle, ShoppingCart, Heart, Edit3, Trash2, Eye, FileText, Link as LinkIcon } from "lucide-react";
 import { InlinePriceFeedback } from "@/components/myComponents/subs/priceFeedback";
 import { useAppContext } from "@/hooks/useAppContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -151,40 +151,12 @@ export function ProductCard({
   const whatsappNumber = pharmacyWhatsappNumber;
   const speakToRepUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'm interested in the controlled medicine: ${product.name}. Please guide me on how to proceed.`)}`;
 
-  // Rating Logic
-  const ratingValue = React.useMemo(() => {
-    if (typeof product.rating === 'number' && product.rating > 0) return product.rating;
-    if (Array.isArray(product.reviews) && product.reviews.length > 0) {
-      const total = product.reviews.reduce((acc: number, r: any) => acc + (r.rating || 0), 0);
-      return total / product.reviews.length;
-    }
-    // If no reviews data is available (e.g. minimal fetch), 
-    // we don't assume 0 unless there's an explicit rating field
-    return product.averageRating || 0; 
-  }, [product]);
-
   const hasDiscount = showDiscount && hasBasePrice && !isPrescription && (product.discount ?? 0) > 0;
   const discountPercent = hasDiscount ? product.discount : 0;
   const originalPrice = displayPrice;
   const discountedPrice = hasDiscount
     ? displayPrice * (1 - discountPercent / 100)
     : displayPrice;
-
-  const renderStars = () => {
-    return (
-      <div className="flex items-center">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Star
-            key={`star-${product.id}-${i}`}
-            className="h-4 w-4 fill-yellow-400 text-yellow-400"
-          />
-        ))}
-        <span className="ml-1 text-xs text-muted-foreground">
-          5.0
-        </span>
-      </div>
-    );
-  };
 
   const isAdmin = useIsAdmin();
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
@@ -292,8 +264,8 @@ export function ProductCard({
             `,
             // horizontal on mobile, switches to vertical at md+
             orientation === "horizontal"
-              ? "flex-row max-w-[560px] max-h-[320px] md:flex-col md:max-w-[320px] md:max-h-[600px]"
-              : "flex-col max-w-[320px] max-h-[600px]",
+              ? "flex-row max-w-[560px] max-h-[min(50vh,360px)] md:flex-col md:max-w-[320px] md:max-h-[min(50vh,360px)]"
+              : "flex-col max-w-[320px] max-h-[min(50vh,360px)]",
             isHovered && "ring-1 ring-primary/20",
             cardClassName
           )}
@@ -309,7 +281,7 @@ export function ProductCard({
           {/* Image */}
           <div
             className={cn(
-              "relative aspect-square overflow-hidden rounded-t-lg flex justify-center items-center",
+              "relative aspect-[4/3] overflow-hidden rounded-t-lg flex justify-center items-center",
               showAmbientGlow ? "bg-white" : "bg-muted",
               // 40% on mobile (horizontal), full width on md+ (flips to vertical)
               orientation === "horizontal" ? "w-[40%] md:w-full" : "w-full"
@@ -388,7 +360,7 @@ export function ProductCard({
 
               {variant === "default" && (
                 <>
-                  <div className="mt-1.5">{renderStars()}</div>
+                  <div className="mt-1.5 truncate text-sm text-muted-foreground">{categoryName}</div>
 
                   <div className="mt-2 flex items-center flex-wrap gap-1.5">
                     <span className="font-medium text-foreground">
