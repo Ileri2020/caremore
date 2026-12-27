@@ -21,6 +21,11 @@ export async function POST(request: Request) {
         const rawEmail = typeof body.email === "string" ? body.email : "";
         const rawPhone = typeof body.phone === "string" ? body.phone : "";
         const password = typeof body.password === "string" ? body.password : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+
+        if (password !== confirmPassword) {
+            return NextResponse.json({ error: "Passwords do not match." }, { status: 400 });
+        }
 
         if (!name || name.length > 120 || !password ||
             password.length < PASSWORD_MIN_LENGTH || Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {

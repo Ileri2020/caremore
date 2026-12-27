@@ -1,7 +1,8 @@
 import nodemailer from 'nodemailer';
 import { appNameUpper, name, supportEmail } from '@/data/env';
 
-const email = process.env.GOOGLE_EMAIL ?? supportEmail;
+const gmailUser = process.env.GMAIL || process.env.GOOGLE_EMAIL;
+const email = process.env.GOOGLE_EMAIL ?? gmailUser ?? supportEmail;
 const htmlEscapeMap: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
@@ -14,7 +15,7 @@ const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.GMAIL,
+        user: gmailUser,
         pass: process.env.GOOGLE_APP_PASSWORD, 
     },
 });
@@ -262,7 +263,7 @@ export const sendAdminCustomEmail = async (to: string, data: {
 };
 
 export async function sendEmailVerificationCode(to: string, code: string) {
-    if (!process.env.GMAIL || !process.env.GOOGLE_APP_PASSWORD) {
+    if (!gmailUser || !process.env.GOOGLE_APP_PASSWORD) {
         throw new Error("Email delivery is not configured.");
     }
 
