@@ -39,11 +39,13 @@ const staffWorkspaceLinks = [
 
 const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard" }
 const adminDatabaseMigrationLink = { path: "/admin/database-migration", name: "Database migration", title: "Database migration" }
+const adminImageReviewLink = { path: "/admin/image-review", name: "Image review", title: "Supermarket image review" }
 const adminPageLink = { path: "/admin", name: "Admin", title: "Admin dashboard" }
 const adminAnalyticsLinks = [
   { path: "/inventory/analytics", name: "Inventory analytics", title: "Inventory analytics" },
   adminDashboardLink,
   adminDatabaseMigrationLink,
+  adminImageReviewLink,
 ]
 
 const Nav = () => {

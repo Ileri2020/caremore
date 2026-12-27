@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { getProductPrice, isProductInStock, formatPrice } from "@/lib/stock-pricing";
 import Link from "next/link";
 import * as React from "react";
-import { MessageCircle, ShoppingCart, Heart, Edit3, Trash2, Eye, FileText, Link as LinkIcon } from "lucide-react";
+import { MessageCircle, ShoppingCart, Heart, Edit3, Trash2, Eye, FileText, Link as LinkIcon, Check, X } from "lucide-react";
 import { InlinePriceFeedback } from "@/components/myComponents/subs/priceFeedback";
 import { useAppContext } from "@/hooks/useAppContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -49,6 +49,11 @@ type ProductCardProps = Omit<
   showDiscount?: boolean;
   cardClassName?: string;
   showAmbientGlow?: boolean;
+  reviewActions?: {
+    onAccept: () => void;
+    onReject: () => void;
+    disabled?: boolean;
+  };
 };
 
 export function ProductCard({
@@ -61,6 +66,7 @@ export function ProductCard({
   showDiscount = false,
   cardClassName,
   showAmbientGlow = false,
+  reviewActions,
   ...props
 }: ProductCardProps) {
   const [isHovered, setIsHovered] = React.useState(false);
@@ -142,6 +148,7 @@ export function ProductCard({
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
   const image = getProductImageSource(product, appLogoUrl);
   const imageFallback = getProductImageFallback(product, appLogoUrl);
+  const hasProductImage = Boolean(product?.images?.length || product?.thumbnailUrls?.length);
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
@@ -176,7 +183,7 @@ export function ProductCard({
     }
   };
 
-  if (isControlled) return null;
+  if (isControlled && !reviewActions) return null;
 
   return (
     <div className={cn("group relative", className)} {...props}>
@@ -296,6 +303,11 @@ export function ProductCard({
                 isHovered ? "scale-105" : "scale-100"
               )}
             />
+            {reviewActions && !hasProductImage && (
+              <Badge className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-destructive/90 text-destructive-foreground">
+                No product image
+              </Badge>
+            )}
 
             {/* Category badge moved to bottom-left */}
             <Badge
@@ -378,7 +390,42 @@ export function ProductCard({
 
             {variant === "default" && (
               <CardFooter className="p-4 pt-0">
-                {isAffiliate ? (
+                {reviewActions ? (
+                  <div className="flex w-full gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={`Accept image for ${product.name}`}
+                      title="Correct image"
+                      disabled={reviewActions.disabled}
+                      className="flex-1 border-accent text-accent hover:bg-accent hover:text-accent-foreground"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        reviewActions.onAccept();
+                      }}
+                    >
+                      <Check className="h-5 w-5" />
+                      <span className="sr-only">Accept image</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={`Reject image for ${product.name}`}
+                      title="Wrong image"
+                      disabled={reviewActions.disabled}
+                      className="flex-1 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        reviewActions.onReject();
+                      }}
+                    >
+                      <X className="h-5 w-5" />
+                      <span className="sr-only">Reject image</span>
+                    </Button>
+                  </div>
+                ) : isAffiliate ? (
                   <div className="w-full flex gap-2">
                     <Button
                       className="flex-1 gap-2 transition-all"
