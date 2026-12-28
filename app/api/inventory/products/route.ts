@@ -17,7 +17,9 @@ export async function GET(req: Request) {
     const products = await prisma.product.findMany({
       orderBy: { name: "asc" },
       select: withPrices
-        ? { name: true, price: true, barcode: true }
+        ? withImages
+          ? { name: true, price: true, barcode: true, images: true, thumbnailUrls: true }
+          : { name: true, price: true, barcode: true }
         : withImages
           ? { name: true, images: true, thumbnailUrls: true }
           : { name: true },

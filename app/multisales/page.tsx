@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { AppLogo } from "@/components/myComponents/subs/AppLogo"
@@ -621,7 +620,6 @@ const MultiSalesContent = () => {
           <p className="text-sm text-muted-foreground">Track multi-customer daily and range-based sales.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" asChild><Link href="/sales">Quick sales</Link></Button>
           <Button variant="outline" onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}>Today&apos;s sales</Button>
           <Dialog open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
             <DialogTrigger asChild>

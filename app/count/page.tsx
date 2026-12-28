@@ -27,6 +27,7 @@ import {
 import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge } from "lucide-react"
 import { toast } from "sonner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { StockProductImageDialog } from "@/components/myComponents/subs/StockProductImageDialog"
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
@@ -101,6 +102,7 @@ export default function StockCountPage() {
   const editId = searchParams.get("edit")
   const [countMode, setCountMode] = useState<"quick" | "multi">("quick")
   const [products, setProducts] = useState<ProductCountItem[]>([])
+  const [productImages, setProductImages] = useState<Record<string, string>>({})
   const [shelves, setShelves] = useState<ShelfItem[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -111,6 +113,8 @@ export default function StockCountPage() {
   // Header controls state
   const [searchTerm, setSearchTerm] = useState("")
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false)
+  const [quickSelectedProductName, setQuickSelectedProductName] = useState<string | null>(null)
+  const [quickCountedProductKeys, setQuickCountedProductKeys] = useState<Set<string>>(() => new Set())
   const [selectedShelfFilter, setSelectedShelfFilter] = useState<string>(ALL_PRODUCTS_OPTION)
   const [sortBy, setSortBy] = useState<"countOrder" | "name" | "shelf" | "price" | "expected" | "status" | "expiry">("countOrder")
   const [countDate, setCountDate] = useState<Date>(new Date())
@@ -146,6 +150,35 @@ export default function StockCountPage() {
 
   useEffect(() => { if (editId) setCountMode("multi") }, [editId])
   useEffect(() => { void loadCountData() }, [editId, countDate, selectedShelfFilter])
+  useEffect(() => {
+    setQuickCountedProductKeys(new Set())
+    setQuickSelectedProductName(null)
+    setSearchTerm("")
+    setSearchDropdownOpen(false)
+  }, [countDate, selectedShelfFilter])
+  useEffect(() => {
+    let active = true
+    fetch("/api/inventory/products?withImages=true")
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load product images")
+        return response.json()
+      })
+      .then((data) => {
+        if (!active || !Array.isArray(data)) return
+        const images: Record<string, string> = {}
+        data.forEach((product: { name?: string; images?: string[]; thumbnailUrls?: string[] }) => {
+          if (!product.name) return
+          const image = [...(product.thumbnailUrls ?? []), ...(product.images ?? [])].find((item) => typeof item === "string" && item.trim())
+          if (image) images[countProductKey(product.name)] = image
+        })
+        setProductImages(images)
+      })
+      .catch((error) => {
+        console.error("Unable to load count product images", error)
+        if (active) toast.error("Unable to load product images")
+      })
+    return () => { active = false }
+  }, [])
 
   const loadCountData = async () => {
     setLoading(true)
@@ -202,6 +235,9 @@ export default function StockCountPage() {
         }
         const nextShelves = Array.isArray(data.shelves) ? data.shelves : loadedShelves
         setProducts(nextProducts)
+        setQuickCountedProductKeys(new Set(nextProducts
+          .filter((product: ProductCountItem) => (product.countedPcs !== "" && product.countedPcs != null) || (product.expiryInput || "") !== (product.shortestExpiry ? product.shortestExpiry.split("T")[0] : ""))
+          .map((product: ProductCountItem) => countProductKey(product.productName))))
         setShelves(nextShelves)
         setDailyCountSaved(Boolean(data.savedCount))
         nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0))
@@ -252,6 +288,9 @@ export default function StockCountPage() {
         }
       }
       setProducts(nextProducts)
+      setQuickCountedProductKeys(new Set(nextProducts
+        .filter((product: ProductCountItem) => (product.countedPcs !== "" && product.countedPcs != null) || (product.expiryInput || "") !== (product.shortestExpiry ? product.shortestExpiry.split("T")[0] : ""))
+        .map((product: ProductCountItem) => countProductKey(product.productName))))
       setDailyCountSaved(Boolean(data.savedCount))
       nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0))
       const nextShelves = Array.isArray(data.shelves) ? data.shelves : loadedShelves
@@ -422,11 +461,15 @@ export default function StockCountPage() {
   }
 
   const handleSaveStockCount = async () => {
+    if (countMode === "quick" && quickSelectedProductName) {
+      toast.error("Add the selected product to the count list before saving")
+      return
+    }
     setSaving(true)
     setSaveState("saving")
     try {
       const countScopeProducts = countMode === "quick"
-        ? products.filter((product) => countProductKey(product.productName) === countProductKey(searchTerm))
+        ? products.filter((product) => quickCountedProductKeys.has(countProductKey(product.productName)))
         : products
       const lines = countScopeProducts.filter((p) =>
         p.countedPcs !== "" && p.countedPcs !== undefined && p.countedPcs !== null
@@ -484,6 +527,9 @@ export default function StockCountPage() {
     if (query.length < 3) return []
     return products.filter((p) => normalizeProductSearch(p.productName).includes(query)).slice(0, 10)
   }, [searchTerm, products])
+  const quickSelectedProduct = quickSelectedProductName
+    ? products.find((product) => countProductKey(product.productName) === countProductKey(quickSelectedProductName))
+    : undefined
 
   const mergeTargetSuggestions = useMemo(() => {
     const query = normalizeProductSearch(mergeTarget)
@@ -534,12 +580,11 @@ export default function StockCountPage() {
     let list = [...products]
 
     if (countMode === "quick") {
-      const selectedName = countProductKey(searchTerm)
-      list = selectedName ? list.filter((product) => countProductKey(product.productName) === selectedName) : []
+      list = list.filter((product) => quickCountedProductKeys.has(countProductKey(product.productName)))
     }
 
     const query = normalizeProductSearch(searchTerm)
-    if (query) {
+    if (countMode === "multi" && query) {
       list = list.filter((p) => normalizeProductSearch(p.productName).includes(query))
     }
 
@@ -584,7 +629,7 @@ export default function StockCountPage() {
     })
 
     return list
-  }, [products, searchTerm, selectedShelfFilter, sortBy, countMode])
+  }, [products, searchTerm, selectedShelfFilter, sortBy, countMode, quickCountedProductKeys])
 
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * productsPerPage
@@ -621,7 +666,15 @@ export default function StockCountPage() {
         </div>
       </div>
 
-      <Tabs value={countMode} onValueChange={(value) => setCountMode(value as "quick" | "multi")}>
+      <Tabs
+        value={countMode}
+        onValueChange={(value) => {
+          setCountMode(value as "quick" | "multi")
+          setQuickSelectedProductName(null)
+          setSearchTerm("")
+          setSearchDropdownOpen(false)
+        }}
+      >
         <TabsList aria-label="Stock count mode" className="grid w-full max-w-sm grid-cols-2">
           <TabsTrigger value="quick" disabled={Boolean(editId)}>Quick Count</TabsTrigger>
           <TabsTrigger value="multi" disabled={Boolean(editId)}>Multi Count</TabsTrigger>
@@ -642,6 +695,7 @@ export default function StockCountPage() {
               onFocus={() => { if (searchTerm.trim().length >= 3) setSearchDropdownOpen(true) }}
               onChange={(e) => {
                 setSearchTerm(e.target.value)
+                setQuickSelectedProductName(null)
                 setSearchDropdownOpen(e.target.value.trim().length >= 3)
               }}
               onBlur={() => { setTimeout(() => setSearchDropdownOpen(false), 150) }}
@@ -657,6 +711,7 @@ export default function StockCountPage() {
                   onMouseDown={(e) => {
                     e.preventDefault()
                     setSearchTerm(item.productName)
+                    setQuickSelectedProductName(countMode === "quick" ? item.productName : null)
                     setSearchDropdownOpen(false)
                   }}
                 >
@@ -686,6 +741,98 @@ export default function StockCountPage() {
           </select>
         </div>
       </div>
+
+      {countMode === "quick" && quickSelectedProduct ? (
+        <section aria-labelledby="quick-count-product-title" className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Selected product</p>
+              <h2 id="quick-count-product-title" className="text-xl font-bold">{quickSelectedProduct.productName}</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <StockProductImageDialog
+                productName={quickSelectedProduct.productName}
+                imageUrl={productImages[countProductKey(quickSelectedProduct.productName)]}
+                onImageSaved={(imageUrl) => setProductImages((current) => ({
+                  ...current,
+                  [countProductKey(quickSelectedProduct.productName)]: imageUrl,
+                }))}
+              />
+              <Button
+                type="button"
+                disabled={dailyCountSaved && !editingSavedCount}
+                onClick={() => {
+                  if (
+                    quickSelectedProduct.countedPcs == null &&
+                    (quickSelectedProduct.expiryInput || "") === (quickSelectedProduct.shortestExpiry ? quickSelectedProduct.shortestExpiry.split("T")[0] : "")
+                  ) {
+                    toast.error("Enter a physical count or update the expiry before adding this product.")
+                    return
+                  }
+                  setQuickCountedProductKeys((current) => new Set(current).add(countProductKey(quickSelectedProduct.productName)))
+                  setQuickSelectedProductName(null)
+                  setSearchTerm("")
+                  setSearchDropdownOpen(false)
+                }}
+              >
+                Add to count list
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setQuickSelectedProductName(null)
+                  setSearchTerm("")
+                  setSearchDropdownOpen(false)
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="quick-count-pcs">Physical count (pcs)</Label>
+              <Input
+                id="quick-count-pcs"
+                type="number"
+                min="0"
+                value={quickSelectedProduct.countedPcs ?? ""}
+                disabled={dailyCountSaved && !editingSavedCount}
+                onChange={(event) => handleCountChange(quickSelectedProduct.productName, event.target.value, "pcs")}
+              />
+            </div>
+            {Number(quickSelectedProduct.piecesPerPack) > 0 ? (
+              <div className="rounded-lg border bg-background/70 p-3">
+                <Label htmlFor="quick-count-packs">Physical count (packs)</Label>
+                <Input
+                  id="quick-count-packs"
+                  type="number"
+                  min="0"
+                  value={quickSelectedProduct.countedPacks ?? ""}
+                  disabled={dailyCountSaved && !editingSavedCount}
+                  onChange={(event) => handleCountChange(quickSelectedProduct.productName, event.target.value, "pack")}
+                />
+              </div>
+            ) : null}
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="quick-count-expiry">Expiry date</Label>
+              <Input
+                id="quick-count-expiry"
+                type="date"
+                value={quickSelectedProduct.expiryInput || ""}
+                disabled={dailyCountSaved && !editingSavedCount}
+                onChange={(event) => handleExpiryChange(quickSelectedProduct.productName, event.target.value)}
+              />
+            </div>
+            <div className="rounded-lg border bg-background/70 p-3">
+              <p className="text-sm text-muted-foreground">Expected stock</p>
+              <p className="font-semibold">{quickSelectedProduct.availablePieces.toLocaleString()} pcs</p>
+              <p className="mt-1 text-sm text-muted-foreground">Shelf: {quickSelectedProduct.shelfName || "Unassigned"}</p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Action & Date Controls */}
       <div className="sticky top-2 z-30 flex flex-col gap-3 rounded-lg border bg-card/95 p-4 shadow-md backdrop-blur">
@@ -723,7 +870,7 @@ export default function StockCountPage() {
       </div>
 
       {/* Main Table */}
-      {selectedShelfFilter ? (
+      {selectedShelfFilter && (countMode === "multi" || quickCountedProductKeys.size > 0) ? (
         <div ref={tableTopRef} className="w-full max-w-full overflow-x-auto touch-pan-x touch-pan-y scrollbar-thin [webkit-overflow-scrolling:touch] [overscroll-behavior-x:contain] rounded-lg border">
           <Table className="bg-foreground/10 min-w-[1100px]">
           <TableHeader>
@@ -886,6 +1033,11 @@ export default function StockCountPage() {
           </TableBody>
         </Table>
         </div>
+      ) : null}
+      {countMode === "quick" && quickCountedProductKeys.size === 0 && !quickSelectedProduct && !loading ? (
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+          Search for a product, enter its physical count, then add it to the count list.
+        </p>
       ) : null}
 
       <div className="fixed bottom-5 right-5 z-40 flex gap-2">

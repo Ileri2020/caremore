@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt } from "@/lib/sales-receipts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import MultiSalesPage from "../multisales/page"
+import { StockProductImageDialog } from "@/components/myComponents/subs/StockProductImageDialog"
 
 type CatalogPricing = {
   costPrice?: number
@@ -57,7 +58,7 @@ const parseNonNegativeNumber = (value: string) => {
   return Number.isFinite(num) && num >= 0 ? num : 0
 }
 
-function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
+function QuickSalesContent() {
   const router = useRouter()
 
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date())
@@ -69,6 +70,7 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
   const [barcodeProductMap, setBarcodeProductMap] = useState<Map<string, string[]>>(() => new Map())
   const [stockPricing, setStockPricing] = useState<Record<string, CatalogPricing>>({})
   const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>({})
+  const [productImages, setProductImages] = useState<Record<string, string>>({})
   const [availabilityMap, setAvailabilityMap] = useState<Record<string, AvailabilityItem>>({})
   const [customerNames, setCustomerNames] = useState<string[]>([])
   const [catalogLoaded, setCatalogLoaded] = useState(false)
@@ -121,7 +123,7 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
       try {
         const [catalogRes, productsRes, availabilityRes, customersRes] = await Promise.all([
           fetch("/api/inventory/sales/catalog"),
-          fetch("/api/inventory/products?withPrices=true"),
+          fetch("/api/inventory/products?withPrices=true&withImages=true"),
           fetch("/api/inventory/products/availability"),
           fetch("/api/inventory/customers"),
         ])
@@ -134,14 +136,17 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
         const customersJson = customersRes.ok ? await customersRes.json() : []
 
         const dbPriceMap: Record<string, number> = {}
+        const dbImageMap: Record<string, string> = {}
         const dbNames: string[] = []
         const dbBarcodeMap = new Map<string, string[]>()
         if (Array.isArray(productsJson)) {
-          productsJson.forEach((item: { name?: string; price?: number; barcode?: string | null }) => {
+          productsJson.forEach((item: { name?: string; price?: number; barcode?: string | null; images?: string[]; thumbnailUrls?: string[] }) => {
             const trimmed = String(item?.name || "").trim()
             if (trimmed) {
               dbNames.push(trimmed)
               dbPriceMap[trimmed] = Number(item?.price || 0)
+              const imageUrl = [...(item.thumbnailUrls ?? []), ...(item.images ?? [])].find((image) => typeof image === "string" && image.trim())
+              if (imageUrl) dbImageMap[trimmed.toLowerCase()] = imageUrl
               const barcode = String(item?.barcode || "").trim()
               if (barcode) {
                 const matches = dbBarcodeMap.get(barcode) ?? []
@@ -174,6 +179,7 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
         })
 
         setCatalogPrices(dbPriceMap)
+        setProductImages(dbImageMap)
         setBarcodeProductMap(dbBarcodeMap)
         setStockPricing(catalogJson?.stockPricing && typeof catalogJson.stockPricing === "object" ? catalogJson.stockPricing : {})
         setProductNames(mergedUniqueNames)
@@ -413,6 +419,10 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
     })
 
     setQuantityInput("1")
+    setSelectedProduct(null)
+    setSearchQuery("")
+    setDropdownOpen(false)
+    setHighlightedIndex(0)
     setSaveState("idle")
     toast.success(`Added ${selectedQuantity} × ${canonicalName}`)
   }
@@ -572,7 +582,6 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
           </p>
         </div>
         <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={onOpenMulti} className="border-accent/30 bg-background/70 hover:bg-accent/10">Multi sales</Button>
           <Button
             variant="outline"
             onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}
@@ -840,11 +849,18 @@ function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
                 </p>
                 <CardTitle className="mt-1 text-xl font-bold text-foreground">{selectedProduct}</CardTitle>
               </div>
-              <div className="flex flex-col items-start sm:items-end">
-                <span className="text-xs text-muted-foreground">
-                  Unit sale price
-                </span>
-                <span className="text-xl font-bold text-primary">{formatMoney(activeUnitPrice)}</span>
+              <div className="flex items-center gap-3">
+                <StockProductImageDialog
+                  productName={selectedProduct}
+                  imageUrl={productImages[selectedProduct.toLowerCase()]}
+                  onImageSaved={(imageUrl) => setProductImages((current) => ({ ...current, [selectedProduct.toLowerCase()]: imageUrl }))}
+                />
+                <div className="flex flex-col items-start sm:items-end">
+                  <span className="text-xs text-muted-foreground">
+                    Unit sale price
+                  </span>
+                  <span className="text-xl font-bold text-primary">{formatMoney(activeUnitPrice)}</span>
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -1202,7 +1218,7 @@ export default function SalesPage() {
         <TabsTrigger value="multi">Multi Sales</TabsTrigger>
       </TabsList>
       <TabsContent value="quick" forceMount className="data-[state=inactive]:hidden">
-        <QuickSalesContent onOpenMulti={() => setSalesMode("multi")} />
+        <QuickSalesContent />
       </TabsContent>
       <TabsContent value="multi" forceMount className="data-[state=inactive]:hidden">
         <MultiSalesPage />

@@ -53,6 +53,7 @@ interface TablesProps {
   readOnly?: boolean
   focusRowIndex?: number
   extraActions?: ReactNode
+  showAddRow?: boolean
   snRestartKey?: string
   groupTotalKey?: string
   groupTotalContent?: (range: { startIndex: number; endIndex: number; total: number }) => ReactNode
@@ -79,6 +80,7 @@ export function Tables({
   readOnly = false,
   focusRowIndex,
   extraActions,
+  showAddRow = true,
   snRestartKey,
   groupTotalKey,
   groupTotalContent,
@@ -487,7 +489,7 @@ export function Tables({
         </TableBody>
       </Table>
       </div>
-      {!readOnly && <div className="absolute bottom-2 right-2 z-20 flex items-center justify-end gap-2">
+      {!readOnly && showAddRow && <div className="absolute bottom-2 right-2 z-20 flex items-center justify-end gap-2">
         {extraActions}
         <Button type="button" variant="secondary" onClick={addRow}>Add row</Button>
       </div>}
