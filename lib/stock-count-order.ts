@@ -6,7 +6,7 @@ export async function getStockCountOrders(dateText: string) {
   const dayStart = new Date(`${dateText}T00:00:00.000Z`)
   const dayEnd = new Date(`${dateText}T23:59:59.999Z`)
   const lines = await prisma.stockCountLine.findMany({
-    where: { count: { date: { gte: dayStart, lte: dayEnd } }, countOrder: { not: null } },
+    where: { count: { date: { gte: dayStart, lte: dayEnd }, note: null }, countOrder: { not: null } },
     select: { productName: true, countOrder: true },
     orderBy: { countOrder: "asc" },
   })

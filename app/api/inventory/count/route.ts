@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     const requestedDateEnd = requestedDate ? new Date(`${requestedDate}T23:59:59.999Z`) : null
     const daySessions = requestedDateStart && requestedDateEnd
       ? await prisma.stockCount.findMany({
-          where: { date: { gte: requestedDateStart, lte: requestedDateEnd } },
+          where: { date: { gte: requestedDateStart, lte: requestedDateEnd }, note: null },
           orderBy: { createdAt: "asc" },
           include: { lines: true },
         })
@@ -136,9 +136,13 @@ export async function POST(req: Request) {
     const session = await auth()
     if (session?.user?.role !== "admin" && session?.user?.role !== "staff") return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 })
     const body = await req.json()
-    const { date, shelfId, shelfName, note, lines } = body
+    const { date, shelfId, shelfName, note, lines, removedProductNames } = body
+    const countLines = Array.isArray(lines) ? lines : []
+    const removals = Array.isArray(removedProductNames)
+      ? removedProductNames.filter((name: unknown): name is string => typeof name === "string" && name.trim().length > 0)
+      : []
 
-    if (!Array.isArray(lines) || lines.length === 0) {
+    if (countLines.length === 0 && removals.length === 0) {
       return NextResponse.json({ error: "No count lines provided" }, { status: 400 })
     }
     const result = await saveDailyStockCount({
@@ -146,16 +150,19 @@ export async function POST(req: Request) {
       shelfId: shelfId || undefined,
       shelfName: shelfName || undefined,
       note: note ? String(note) : undefined,
-      lines,
+      lines: countLines,
+      removedProductNames: removals,
       createdById: session.user.id,
       staffName: session.user.name || undefined,
     })
 
-    await Promise.all(lines.filter((line: any) => line.shelfName?.trim()).map((line: any) =>
+    await Promise.all(countLines.filter((line: any) => line.shelfName?.trim()).map((line: any) =>
       saveProductShelfAssignment(String(line.productName), String(line.shelfName), line.shelfId).catch(() => {}),
     ))
 
-    return NextResponse.json({ ...result.count, updatedForDay: result.updated })
+    return NextResponse.json(result.count
+      ? { ...result.count, updatedForDay: result.updated }
+      : { count: null, updatedForDay: result.updated })
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to save stock count" }, { status: 500 })

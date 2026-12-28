@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import Link from "next/link"
@@ -28,6 +28,7 @@ import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitM
 import { toast } from "sonner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StockProductImageDialog } from "@/components/myComponents/subs/StockProductImageDialog"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
@@ -64,6 +65,14 @@ type ShelfItem = {
   columnFrom?: number
   columnTo?: number
 }
+
+type CountTableTemplate = {
+  id: string
+  name: string
+  lines: Array<{ productName: string; countOrder: number | null }>
+}
+
+type PendingTemplateAction = { type: "load"; id: string } | { type: "new" }
 
 const countProductKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
 
@@ -115,6 +124,17 @@ export default function StockCountPage() {
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false)
   const [quickSelectedProductName, setQuickSelectedProductName] = useState<string | null>(null)
   const [quickCountedProductKeys, setQuickCountedProductKeys] = useState<Set<string>>(() => new Set())
+  const [quickRemovedProductNames, setQuickRemovedProductNames] = useState<Set<string>>(() => new Set())
+  const [savedDailyProductKeys, setSavedDailyProductKeys] = useState<Set<string>>(() => new Set())
+  const [quickInsertBefore, setQuickInsertBefore] = useState("")
+  const [tableName, setTableName] = useState("")
+  const [countTemplates, setCountTemplates] = useState<CountTableTemplate[]>([])
+  const [templatesLoading, setTemplatesLoading] = useState(false)
+  const [templatePopoverOpen, setTemplatePopoverOpen] = useState(false)
+  const [templateAction, setTemplateAction] = useState<PendingTemplateAction | null>(null)
+  const [templateActionOpen, setTemplateActionOpen] = useState(false)
+  const [loadingTemplate, setLoadingTemplate] = useState(false)
+  const [savingTemplate, setSavingTemplate] = useState(false)
   const [selectedShelfFilter, setSelectedShelfFilter] = useState<string>(ALL_PRODUCTS_OPTION)
   const [sortBy, setSortBy] = useState<"countOrder" | "name" | "shelf" | "price" | "expected" | "status" | "expiry">("countOrder")
   const [countDate, setCountDate] = useState<Date>(new Date())
@@ -148,14 +168,34 @@ export default function StockCountPage() {
   const tableTopRef = useRef<HTMLDivElement>(null)
   const nextCountOrderRef = useRef(0)
 
+  const refreshCountTemplates = useCallback(async () => {
+    setTemplatesLoading(true)
+    try {
+      const response = await fetch("/api/inventory/count/templates")
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || "Unable to load count table templates")
+      if (!Array.isArray(result)) throw new Error("Invalid count table template response")
+      setCountTemplates(result)
+    } catch (error) {
+      console.error("Unable to load count table templates", error)
+      toast.error(error instanceof Error ? error.message : "Unable to load count table templates")
+    } finally {
+      setTemplatesLoading(false)
+    }
+  }, [])
+
   useEffect(() => { if (editId) setCountMode("multi") }, [editId])
   useEffect(() => { void loadCountData() }, [editId, countDate, selectedShelfFilter])
   useEffect(() => {
     setQuickCountedProductKeys(new Set())
+    setQuickRemovedProductNames(new Set())
     setQuickSelectedProductName(null)
+    setQuickInsertBefore("")
+    setTableName("")
     setSearchTerm("")
     setSearchDropdownOpen(false)
   }, [countDate, selectedShelfFilter])
+  useEffect(() => { void refreshCountTemplates() }, [refreshCountTemplates])
   useEffect(() => {
     let active = true
     fetch("/api/inventory/products?withImages=true")
@@ -199,6 +239,7 @@ export default function StockCountPage() {
         const data = await response.json()
         const savedLines = new Map<string, any>()
         data.savedCount?.lines?.forEach((line: any) => savedLines.set(line.productName.trim().toLowerCase(), line))
+        setSavedDailyProductKeys(new Set([...savedLines.keys()].map(countProductKey)))
         let nextProducts = (data.products || []).map((p: ProductCountItem) => ({
           ...p,
           countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? null,
@@ -253,6 +294,7 @@ export default function StockCountPage() {
       const data = await response.json()
       const savedLines = new Map<string, any>()
       data.savedCount?.lines?.forEach((line: any) => savedLines.set(line.productName.trim().toLowerCase(), line))
+      setSavedDailyProductKeys(new Set([...savedLines.keys()].map(countProductKey)))
       let nextProducts = (data.products || []).map((p: ProductCountItem) => ({
         ...p,
         countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? null,
@@ -376,6 +418,199 @@ export default function StockCountPage() {
     }))
   }
 
+  const removeQuickCountProduct = (productName: string) => {
+    const key = countProductKey(productName)
+    const remaining = products
+      .filter((product) => quickCountedProductKeys.has(countProductKey(product.productName))
+        && countProductKey(product.productName) !== key)
+      .sort((left, right) => (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER))
+    const nextOrder = new Map(remaining.map((product, index) => [countProductKey(product.productName), index + 1]))
+    setQuickCountedProductKeys((current) => {
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+    if (savedDailyProductKeys.has(key)) {
+      setQuickRemovedProductNames((current) => new Set(current).add(key))
+    }
+    setProducts((current) => current.map((product) =>
+      countProductKey(product.productName) === key
+        ? {
+            ...product,
+            countedPcs: "",
+            countedPacks: null,
+            countOrder: null,
+            expiryInput: product.shortestExpiry ? product.shortestExpiry.split("T")[0] : "",
+          }
+        : nextOrder.has(countProductKey(product.productName))
+          ? { ...product, countOrder: nextOrder.get(countProductKey(product.productName)) }
+          : product
+    ))
+    if (countProductKey(quickSelectedProductName || "") === key) {
+      setQuickSelectedProductName(null)
+      setQuickInsertBefore("")
+      setSearchTerm("")
+    }
+    setSaveState("idle")
+  }
+
+  const hasQuickDraft = () =>
+    quickCountedProductKeys.size > 0 || Boolean(tableName.trim()) || Boolean(quickSelectedProductName)
+
+  const clearQuickTableDraft = () => {
+    const keysToClear = quickCountedProductKeys
+    setProducts((current) => current.map((product) =>
+      keysToClear.has(countProductKey(product.productName))
+        ? {
+            ...product,
+            countedPcs: "",
+            countedPacks: null,
+            countOrder: null,
+            expiryInput: product.shortestExpiry ? product.shortestExpiry.split("T")[0] : "",
+          }
+        : product
+    ))
+    setQuickCountedProductKeys(new Set())
+    setQuickRemovedProductNames(new Set())
+    setQuickSelectedProductName(null)
+    setQuickInsertBefore("")
+    setTableName("")
+    setSearchTerm("")
+    setSearchDropdownOpen(false)
+    setEditingSavedCount(dailyCountSaved)
+    setSaveState("idle")
+  }
+
+  const loadCountTemplate = async (id: string) => {
+    setLoadingTemplate(true)
+    try {
+      const response = await fetch(`/api/inventory/count/templates?id=${encodeURIComponent(id)}`)
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || "Unable to load count table template")
+      if (!Array.isArray(result.lines)) throw new Error("Invalid count table template")
+
+      const availableByKey = new Map(products.map((product) => [countProductKey(product.productName), product]))
+      const orderedLines = [...result.lines].sort((left: CountTableTemplate["lines"][number], right: CountTableTemplate["lines"][number]) =>
+        (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER)
+      )
+      const availableLines = orderedLines
+        .map((line: CountTableTemplate["lines"][number]) => availableByKey.get(countProductKey(line.productName)))
+        .filter((product): product is ProductCountItem => Boolean(product))
+      if (availableLines.length === 0) {
+        toast.error("None of this template's products are available for the selected date and shelf")
+        return
+      }
+
+      const orderByKey = new Map(availableLines.map((product, index) => [countProductKey(product.productName), index + 1]))
+      const availableKeys = new Set(orderByKey.keys())
+      setProducts((current) => current.map((product) => {
+        const order = orderByKey.get(countProductKey(product.productName))
+        if (order == null) return product
+        return {
+          ...product,
+          countOrder: order,
+          countedPcs: "",
+          countedPacks: null,
+          expiryInput: product.shortestExpiry ? product.shortestExpiry.split("T")[0] : "",
+        }
+      }))
+      setQuickCountedProductKeys(availableKeys)
+      setQuickRemovedProductNames(new Set())
+      setQuickSelectedProductName(availableLines[0].productName)
+      setSearchTerm(availableLines[0].productName)
+      setQuickInsertBefore(availableLines[1] ? countProductKey(availableLines[1].productName) : "")
+      setTableName(result.name)
+      setCountMode("quick")
+      setEditingSavedCount(dailyCountSaved || editingSavedCount)
+      setTemplatePopoverOpen(false)
+      setSaveState("idle")
+      const skippedCount = orderedLines.length - availableLines.length
+      toast.success(`Loaded "${result.name}" with ${availableLines.length} product(s)${skippedCount ? `; ${skippedCount} unavailable product(s) skipped` : ""}`)
+    } catch (error) {
+      console.error("Unable to load count table template", error)
+      toast.error(error instanceof Error ? error.message : "Unable to load count table template")
+    } finally {
+      setLoadingTemplate(false)
+    }
+  }
+
+  const requestTemplateAction = (action: PendingTemplateAction) => {
+    setTemplatePopoverOpen(false)
+    if (hasQuickDraft()) {
+      setTemplateAction(action)
+      setTemplateActionOpen(true)
+      return
+    }
+    if (action.type === "load") void loadCountTemplate(action.id)
+    else clearQuickTableDraft()
+  }
+
+  const confirmTemplateAction = () => {
+    if (!templateAction) return
+    const action = templateAction
+    setTemplateAction(null)
+    setTemplateActionOpen(false)
+    if (action.type === "load") void loadCountTemplate(action.id)
+    else clearQuickTableDraft()
+  }
+
+  const saveCountTableTemplate = async () => {
+    const name = tableName.trim()
+    if (!name) {
+      toast.error("Enter a name for this count table")
+      return
+    }
+    const lines = products
+      .filter((product) => quickCountedProductKeys.has(countProductKey(product.productName)))
+      .sort((left, right) => (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER))
+    if (!lines.length) {
+      toast.error("Add at least one product to the count table")
+      return
+    }
+    const hasCountedLine = lines.some((product) =>
+      (product.countedPcs !== "" && product.countedPcs != null)
+      || (product.expiryInput || "") !== (product.shortestExpiry ? product.shortestExpiry.split("T")[0] : "")
+    )
+    if (!hasCountedLine) {
+      toast.error("Enter a physical count or update an expiry before saving this table")
+      return
+    }
+
+    setSavingTemplate(true)
+    try {
+      const response = await fetch("/api/inventory/count/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          date: format(countDate, "yyyy-MM-dd"),
+          lines: lines.map((product) => ({
+            productName: product.productName,
+            countedPcs: product.countedPcs,
+            expiryChanged: (product.expiryInput || "") !== (product.shortestExpiry ? product.shortestExpiry.split("T")[0] : ""),
+            countOrder: product.countOrder,
+          })),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || "Unable to save count table template")
+      toast.success(`Count table "${name}" saved`)
+      setQuickCountedProductKeys(new Set())
+      setQuickSelectedProductName(null)
+      setQuickInsertBefore("")
+      setTableName("")
+      setSearchTerm("")
+      setSearchDropdownOpen(false)
+      setTemplatePopoverOpen(false)
+      await refreshCountTemplates()
+    } catch (error) {
+      console.error("Unable to save count table template", error)
+      toast.error(error instanceof Error ? error.message : "Unable to save count table template")
+    } finally {
+      setSavingTemplate(false)
+    }
+  }
+
   const normalizeProductSearch = (value: string) => value.toLocaleLowerCase().replace(/[^a-z0-9]/g, "")
 
   const handleShelfAssign = (productName: string, shelfId: string) => {
@@ -492,7 +727,7 @@ export default function StockCountPage() {
           piecesPerPack: p.piecesPerPack || undefined,
         }
       })
-      if (!lines.length) {
+      if (!lines.length && quickRemovedProductNames.size === 0) {
         toast.error("Enter a count or change an expiry date before saving")
         setSaveState("idle")
         return
@@ -500,7 +735,13 @@ export default function StockCountPage() {
 
       const shelfName = selectedShelfFilter !== ADD_TO_SHELF_OPTION && selectedShelfFilter !== ALL_PRODUCTS_OPTION ? selectedShelfFilter : undefined
       const shelfId = shelfName ? shelves.find((shelf) => shelf.name === shelfName)?.id : undefined
-      const payload = { date: format(countDate, "yyyy-MM-dd"), shelfName, shelfId, lines }
+      const payload = {
+        date: format(countDate, "yyyy-MM-dd"),
+        shelfName,
+        shelfId,
+        lines,
+        removedProductNames: [...quickRemovedProductNames],
+      }
       const response = await fetch("/api/inventory/count", {
         method: editId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -509,8 +750,15 @@ export default function StockCountPage() {
       if (!response.ok) throw new Error()
 
       setSaveState("saved")
-      setDailyCountSaved(true)
+      const hasRemainingDailyProducts = [...savedDailyProductKeys].some((key) => !quickRemovedProductNames.has(key)) || lines.length > 0
+      setDailyCountSaved(hasRemainingDailyProducts)
       setEditingSavedCount(false)
+      setSavedDailyProductKeys(new Set([
+        ...[...savedDailyProductKeys].filter((key) => !quickRemovedProductNames.has(key)),
+        ...lines.map((line) => countProductKey(line.productName)),
+      ]))
+      setQuickRemovedProductNames(new Set())
+      if (!hasRemainingDailyProducts) setSaveState("idle")
       toast.success("Stock count session saved successfully")
       if (editId) router.push(`/count/${format(countDate, "yyyy-MM-dd")}`)
     } catch {
@@ -712,6 +960,15 @@ export default function StockCountPage() {
                     e.preventDefault()
                     setSearchTerm(item.productName)
                     setQuickSelectedProductName(countMode === "quick" ? item.productName : null)
+                    if (countMode === "quick") {
+                      const ordered = products
+                        .filter((product) => quickCountedProductKeys.has(countProductKey(product.productName)))
+                        .sort((left, right) => (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER))
+                      const currentIndex = ordered.findIndex((product) => countProductKey(product.productName) === countProductKey(item.productName))
+                      setQuickInsertBefore(currentIndex >= 0 && ordered[currentIndex + 1]
+                        ? countProductKey(ordered[currentIndex + 1].productName)
+                        : "")
+                    }
                     setSearchDropdownOpen(false)
                   }}
                 >
@@ -762,20 +1019,34 @@ export default function StockCountPage() {
                 type="button"
                 disabled={dailyCountSaved && !editingSavedCount}
                 onClick={() => {
-                  if (
-                    quickSelectedProduct.countedPcs == null &&
-                    (quickSelectedProduct.expiryInput || "") === (quickSelectedProduct.shortestExpiry ? quickSelectedProduct.shortestExpiry.split("T")[0] : "")
-                  ) {
-                    toast.error("Enter a physical count or update the expiry before adding this product.")
-                    return
-                  }
-                  setQuickCountedProductKeys((current) => new Set(current).add(countProductKey(quickSelectedProduct.productName)))
+                  const selectedKey = countProductKey(quickSelectedProduct.productName)
+                  const ordered = products
+                    .filter((product) => quickCountedProductKeys.has(countProductKey(product.productName))
+                      && countProductKey(product.productName) !== selectedKey)
+                    .sort((left, right) => (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER))
+                  const insertionIndex = quickInsertBefore
+                    ? ordered.findIndex((product) => countProductKey(product.productName) === quickInsertBefore)
+                    : ordered.length
+                  ordered.splice(insertionIndex < 0 ? ordered.length : insertionIndex, 0, quickSelectedProduct)
+                  const nextOrder = new Map(ordered.map((product, index) => [countProductKey(product.productName), index + 1]))
+                  setProducts((current) => current.map((product) => {
+                    const order = nextOrder.get(countProductKey(product.productName))
+                    return order == null ? product : { ...product, countOrder: order }
+                  }))
+                  setQuickCountedProductKeys((current) => new Set(current).add(selectedKey))
+                  setQuickRemovedProductNames((current) => {
+                    const next = new Set(current)
+                    next.delete(selectedKey)
+                    return next
+                  })
+                  setSaveState("idle")
                   setQuickSelectedProductName(null)
+                  setQuickInsertBefore("")
                   setSearchTerm("")
                   setSearchDropdownOpen(false)
                 }}
               >
-                Add to count list
+                {quickCountedProductKeys.has(countProductKey(quickSelectedProduct.productName)) ? "Update count table" : "Add to count table"}
               </Button>
               <Button
                 type="button"
@@ -830,6 +1101,27 @@ export default function StockCountPage() {
               <p className="font-semibold">{quickSelectedProduct.availablePieces.toLocaleString()} pcs</p>
               <p className="mt-1 text-sm text-muted-foreground">Shelf: {quickSelectedProduct.shelfName || "Unassigned"}</p>
             </div>
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="quick-count-insert-before">Position in count table</Label>
+              <select
+                id="quick-count-insert-before"
+                className="mt-1 w-full rounded-md border bg-background px-2 py-2 text-sm"
+                value={quickInsertBefore}
+                onChange={(event) => setQuickInsertBefore(event.target.value)}
+                disabled={dailyCountSaved && !editingSavedCount}
+              >
+                <option value="">At end of table</option>
+                {products
+                  .filter((product) => quickCountedProductKeys.has(countProductKey(product.productName))
+                    && countProductKey(product.productName) !== countProductKey(quickSelectedProduct.productName))
+                  .sort((left, right) => (left.countOrder ?? Number.MAX_SAFE_INTEGER) - (right.countOrder ?? Number.MAX_SAFE_INTEGER))
+                  .map((product) => (
+                    <option key={product.productName} value={countProductKey(product.productName)}>
+                      Before #{product.countOrder ?? "-"} {product.productName}
+                    </option>
+                  ))}
+              </select>
+            </div>
           </div>
         </section>
       ) : null}
@@ -848,6 +1140,61 @@ export default function StockCountPage() {
             />
             <span className="text-xs text-muted-foreground">({filteredProducts.length} products listed)</span>
           </div>
+          {countMode === "quick" ? (
+            <Popover open={templatePopoverOpen} onOpenChange={setTemplatePopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" className="gap-2" disabled={loading || loadingTemplate || savingTemplate}>
+                  <Layers className="h-4 w-4" />
+                  Count table templates
+                  {loadingTemplate ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] space-y-3">
+                <div>
+                  <Label htmlFor="count-table-name">Count table name</Label>
+                  <Input
+                    id="count-table-name"
+                    value={tableName}
+                    onChange={(event) => setTableName(event.target.value)}
+                    placeholder="e.g. Antibiotics shelf"
+                    disabled={savingTemplate}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="count-template-picker">Load a saved table</Label>
+                  <select
+                    id="count-template-picker"
+                    className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    value=""
+                    disabled={templatesLoading || loadingTemplate || savingTemplate}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      if (value === "__new_count_table__") requestTemplateAction({ type: "new" })
+                      else if (value) requestTemplateAction({ type: "load", id: value })
+                    }}
+                  >
+                    <option value="">{templatesLoading ? "Loading tables..." : "Choose a saved table"}</option>
+                    <option value="__new_count_table__">Start a new table</option>
+                    {countTemplates.map((template) => (
+                      <option key={template.id} value={template.id}>{template.name}</option>
+                    ))}
+                  </select>
+                  {!templatesLoading && countTemplates.length === 0 ? (
+                    <p className="mt-1 text-xs text-muted-foreground">No saved count tables yet.</p>
+                  ) : null}
+                </div>
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={() => void saveCountTableTemplate()}
+                  disabled={savingTemplate || loadingTemplate || templatesLoading}
+                >
+                  {savingTemplate ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                  Save count table
+                </Button>
+              </PopoverContent>
+            </Popover>
+          ) : null}
         </div>
 
         <div className="max-w-sm">
@@ -889,18 +1236,19 @@ export default function StockCountPage() {
               <TableHead className="w-[220px]">Expected quantity</TableHead>
               <TableHead className="w-[220px]">Difference</TableHead>
               <TableHead className="w-[120px]">Sales price</TableHead>
+              {countMode === "quick" ? <TableHead className="w-[90px]">Remove</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)} className="py-8 justify-center items-center text-center text-muted-foreground">
+                <TableCell colSpan={(canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)) + (countMode === "quick" ? 1 : 0)} className="py-8 justify-center items-center text-center text-muted-foreground">
                   Loading stock count products...
                 </TableCell>
               </TableRow>
             ) : filteredProducts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)} className="py-8 justify-center items-center text-center text-muted-foreground">
+                <TableCell colSpan={(canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)) + (countMode === "quick" ? 1 : 0)} className="py-8 justify-center items-center text-center text-muted-foreground">
                   {countMode === "quick" ? "Search for a product and choose a suggestion to count it." : "No stock products found for audit."}
                 </TableCell>
               </TableRow>
@@ -1026,6 +1374,21 @@ export default function StockCountPage() {
                     <TableCell className="text-xs justify-center items-center text-center">
                       {p.pcsSalesPrice ? `₦${p.pcsSalesPrice.toLocaleString()}/pc` : p.packSalesPrice ? `₦${p.packSalesPrice.toLocaleString()}/pk` : "-"}
                     </TableCell>
+                    {countMode === "quick" ? (
+                      <TableCell className="text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove ${p.productName} from count table`}
+                          title={`Remove ${p.productName} from count table`}
+                          disabled={dailyCountSaved && !editingSavedCount}
+                          onClick={() => removeQuickCountProduct(p.productName)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 )
               })
@@ -1060,6 +1423,31 @@ export default function StockCountPage() {
           <span className="ml-1 text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
         </div>
       ) : null}
+
+      <Dialog
+        open={templateActionOpen}
+        onOpenChange={(open) => {
+          setTemplateActionOpen(open)
+          if (!open) setTemplateAction(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Replace the current count table?</DialogTitle>
+            <DialogDescription>
+              Your current product list and unsaved counts will be discarded. Saved templates are never changed; loading one creates a new working copy.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setTemplateActionOpen(false)}>
+              Keep current table
+            </Button>
+            <Button type="button" onClick={confirmTemplateAction}>
+              Discard and continue
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal 1: Create Shelf */}
       <Dialog open={createShelfOpen} onOpenChange={setCreateShelfOpen}>

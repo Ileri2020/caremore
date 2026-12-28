@@ -6,6 +6,7 @@ const productKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCas
 type SaveDailyStockCountInput = {
   date: string
   lines: Array<Record<string, any>>
+  removedProductNames?: string[]
   shelfId?: string
   shelfName?: string
   note?: string
@@ -40,27 +41,50 @@ export async function saveDailyStockCount(input: SaveDailyStockCountInput) {
   const dateText = input.date.slice(0, 10)
   const date = new Date(`${dateText}T00:00:00.000Z`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText) || Number.isNaN(date.getTime())) throw new Error("Invalid count date")
-  if (!input.lines.length) throw new Error("No count lines provided")
+  if (!input.lines.length && !input.removedProductNames?.length) throw new Error("No count lines provided")
 
   const dayStart = new Date(`${dateText}T00:00:00.000Z`)
   const dayEnd = new Date(`${dateText}T23:59:59.999Z`)
   const sessions = await prisma.stockCount.findMany({
-    where: { date: { gte: dayStart, lte: dayEnd } },
+    where: { date: { gte: dayStart, lte: dayEnd }, note: null },
     orderBy: { createdAt: "asc" },
     include: { lines: true },
   })
   const session = sessions[0]
-  const existingByProduct = new Map<string, (typeof sessions)[number]["lines"][number]>()
-  sessions.forEach((dailySession) => dailySession.lines.forEach((line) => {
-    const key = productKey(line.productName)
-    if (key) existingByProduct.set(key, line)
-  }))
   const orderedInput = await assignStockCountOrders(dateText, input.lines)
   const deduplicated = new Map<string, Record<string, any>>()
   orderedInput.forEach((line) => {
     const key = productKey(String(line.productName || ""))
     if (key) deduplicated.set(key, line)
   })
+
+  const removedKeys = new Set((input.removedProductNames ?? []).map(productKey))
+  deduplicated.forEach((_line, key) => removedKeys.delete(key))
+  const existingByProduct = new Map<string, (typeof sessions)[number]["lines"][number]>()
+  sessions.forEach((dailySession) => dailySession.lines.forEach((line) => {
+    const key = productKey(line.productName)
+    if (key && !removedKeys.has(key)) existingByProduct.set(key, line)
+  }))
+  const removedLineIds = sessions
+    .flatMap((dailySession) => dailySession.lines)
+    .filter((line) => removedKeys.has(productKey(line.productName)))
+    .map((line) => line.id)
+  if (!deduplicated.size && !removedLineIds.length) throw new Error("No count lines provided")
+  if (removedLineIds.length) {
+    await prisma.stockCountLine.deleteMany({ where: { id: { in: removedLineIds } } })
+  }
+
+  if (!deduplicated.size) {
+    const remainingLineCount = await prisma.stockCountLine.count({ where: { countId: { in: sessions.map(({ id }) => id) } } })
+    if (remainingLineCount === 0 && sessions.length > 0) {
+      await prisma.stockCount.deleteMany({ where: { id: { in: sessions.map(({ id }) => id) } } })
+      return { count: null, updated: true }
+    }
+    const count = session
+      ? await prisma.stockCount.findUnique({ where: { id: session.id }, include: { lines: true, shelf: true } })
+      : null
+    return { count, updated: true }
+  }
 
   const products = await prisma.product.findMany({
     where: { OR: Array.from(deduplicated.values()).map((line) => ({ name: { equals: String(line.productName), mode: "insensitive" as const } })) },
