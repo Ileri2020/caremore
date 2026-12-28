@@ -71,7 +71,7 @@ export default async function RootLayout({
                     <VisitTracker />
                     <LoginPopup />
                     <NotificationUI />
-                    {children}
+                    <div className="min-h-[70vh]">{children}</div>
 
                     <Footer />
                   </ThemeProvider>
