@@ -1649,7 +1649,15 @@ export default function StockCountPage() {
                 const isExceeded = diffPcs !== null && diffPcs > 0
 
                 return (
-                  <TableRow key={p.productName} className={hasCount ? "bg-muted/30" : "hover:bg-muted/40"}>
+                  <TableRow
+                    key={p.productName}
+                    className={`${hasCount ? "bg-muted/30" : "hover:bg-muted/40"} ${countMode === "quick" ? "cursor-pointer" : ""}`}
+                    onClick={countMode === "quick" ? () => {
+                      setQuickSelectedProductName(p.productName)
+                      setSearchTerm(p.productName)
+                      setSearchDropdownOpen(false)
+                    } : undefined}
+                  >
                     <TableCell className="justify-center items-center text-center">{(currentPage - 1) * productsPerPage + index + 1}</TableCell>
                     <TableCell className="font-medium justify-center items-center text-center">{p.countOrder ? <span className="mr-2 inline-flex min-w-7 justify-center rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold text-primary">{p.countOrder}</span> : null}{p.productName}</TableCell>
                     {selectedShelfFilter !== ADD_TO_SHELF_OPTION ? <TableCell className="justify-center items-center text-center">
@@ -1760,7 +1768,7 @@ export default function StockCountPage() {
                           aria-label={`Remove ${p.productName} from count table`}
                           title={`Remove ${p.productName} from count table`}
                           disabled={dailyCountSaved && !editingSavedCount}
-                          onClick={() => removeQuickCountProduct(p.productName)}
+                          onClick={(event) => { event.stopPropagation(); removeQuickCountProduct(p.productName) }}
                         >
                           <X className="h-4 w-4" />
                         </Button>

@@ -842,6 +842,16 @@ const StockPage = () => {
                   showAddRow={false}
                   minWidth="1180px"
                   stickyHeader
+                  onRowClick={(row, rowIndex) => {
+                    setQuickSelectedProduct(String(row.productName || ""))
+                    setQuickProductSearch(String(row.productName || ""))
+                    setQuickDraftRows([{ ...createBlankStockRow(), ...row }])
+                    const rows = quickPurchaseRows
+                      .filter((_, index) => index !== rowIndex)
+                      .map((item, index) => ({ ...item, sn: index + 1 }))
+                    setQuickPurchaseRows(rows)
+                    setTableRows(rows)
+                  }}
                 />
               </section>
             ) : null}

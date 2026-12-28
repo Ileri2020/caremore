@@ -86,6 +86,7 @@ function QuickSalesContent() {
   const [showRemainingStock, setShowRemainingStock] = useState(true)
 
   const [orderItems, setOrderItems] = useState<OrderLineItem[]>([])
+  const [editingOrderItemId, setEditingOrderItemId] = useState<string | null>(null)
   const [customerName, setCustomerName] = useState("")
   const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "pos" | "cash&pos">("cash")
@@ -375,7 +376,7 @@ function QuickSalesContent() {
     const unitPrice = pricing.salePrice
     const availablePieces = availabilityMap[canonicalName.toLowerCase()]?.availablePieces ?? 0
     const alreadyOrdered = orderItems
-      .filter((item) => item.productName.toLowerCase() === canonicalName.toLowerCase())
+      .filter((item) => item.productName.toLowerCase() === canonicalName.toLowerCase() && item.id !== editingOrderItemId)
       .reduce((sum, item) => sum + item.quantity, 0)
 
     if (availablePieces <= 0) {
@@ -392,6 +393,11 @@ function QuickSalesContent() {
     }
 
     setOrderItems((prev) => {
+      if (editingOrderItemId) {
+        return prev.map((item) => item.id === editingOrderItemId
+          ? { ...item, quantity: selectedQuantity, unitPrice, total: Number((selectedQuantity * unitPrice).toFixed(2)) }
+          : item)
+      }
       const existingIndex = prev.findIndex((item) => item.productName.toLowerCase() === canonicalName.toLowerCase())
       if (existingIndex >= 0) {
         return prev.map((item, idx) => {
@@ -419,6 +425,7 @@ function QuickSalesContent() {
     })
 
     setQuantityInput("1")
+    setEditingOrderItemId(null)
     setSelectedProduct(null)
     setSearchQuery("")
     setDropdownOpen(false)
@@ -430,11 +437,13 @@ function QuickSalesContent() {
   const handleRemoveOrderItem = (id: string) => {
     if (saveState === "saved" || saveState === "saving") return
     setOrderItems((prev) => prev.filter((item) => item.id !== id))
+    if (editingOrderItemId === id) setEditingOrderItemId(null)
   }
 
   const handleStartNewOrder = () => {
     isSubmittingRef.current = false
     setOrderItems([])
+    setEditingOrderItemId(null)
     setCustomerName("")
     setPaymentMethod("cash")
     setCashPaid("")
@@ -709,6 +718,7 @@ function QuickSalesContent() {
                       setDropdownOpen(nextValue.trim().length > 0)
                       if (selectedProduct && nextValue.trim().toLowerCase() !== selectedProduct.toLowerCase()) {
                         setSelectedProduct(null)
+                        setEditingOrderItemId(null)
                       }
                     }}
                     onKeyDown={(event) => {
@@ -736,6 +746,7 @@ function QuickSalesContent() {
                       onClick={() => {
                         setSearchQuery("")
                         setSelectedProduct(null)
+                        setEditingOrderItemId(null)
                         setDropdownOpen(false)
                       }}
                     >
@@ -977,7 +988,7 @@ function QuickSalesContent() {
               className="w-full gap-2 sm:w-auto"
             >
               <ShoppingCart className="h-4 w-4" />
-              Add to sales list
+              {editingOrderItemId ? "Update sales line" : "Add to sales list"}
             </Button>
           </CardFooter>
         </Card>
@@ -1137,7 +1148,17 @@ function QuickSalesContent() {
                 </TableHeader>
                 <TableBody>
                   {orderItems.map((item, idx) => (
-                    <TableRow key={item.id}>
+                    <TableRow
+                      key={item.id}
+                      className="cursor-pointer hover:bg-muted/40"
+                      onClick={() => {
+                        setSelectedProduct(item.productName)
+                        setSearchQuery(item.productName)
+                        setQuantityInput(String(item.quantity))
+                        setEditingOrderItemId(item.id)
+                        setDropdownOpen(false)
+                      }}
+                    >
                       <TableCell className="text-muted-foreground">{idx + 1}</TableCell>
                       <TableCell className="font-medium text-foreground">{item.productName}</TableCell>
                       <TableCell className="text-right font-medium">{item.quantity}</TableCell>
@@ -1150,7 +1171,7 @@ function QuickSalesContent() {
                           size="icon"
                           aria-label={`Remove ${item.productName}`}
                           disabled={saveState === "saved" || saveState === "saving"}
-                          onClick={() => handleRemoveOrderItem(item.id)}
+                          onClick={(event) => { event.stopPropagation(); handleRemoveOrderItem(item.id) }}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
