@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 const PAGE_SIZE = 30;
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
             orderBy: { id: "asc" },
             take: PAGE_SIZE + 1,
             ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-            include: { category: true, brand: true, stock: true },
+            include: { category: true, brand: true, stock: { where: APPROVED_STOCK_WHERE } },
         });
         const hasMore = products.length > PAGE_SIZE;
         const page = hasMore ? products.slice(0, PAGE_SIZE) : products;

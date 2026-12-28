@@ -9,6 +9,7 @@ import { auth } from "@/auth";
 import { appLogoUrl } from "@/data/env";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { getProductImageSource } from "@/lib/product-image";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -39,6 +40,7 @@ function getProductCardSelect(relations: string[] = ["category", "brand", "stock
   }
   if (requestedRelations.has("stock")) {
     select.stock = {
+      where: APPROVED_STOCK_WHERE,
       select: {
         addedQuantity: true,
         costPerProduct: true,
@@ -717,6 +719,7 @@ export async function GET(req: NextRequest) {
                 stock: {
                   some: {
                     addedQuantity: { gt: 0 },
+                    AND: [APPROVED_STOCK_WHERE],
                     OR: [
                       { pcsSalesPrice: { gt: 0 } },
                       { pricePerProduct: { gt: 0 } },
@@ -738,10 +741,13 @@ export async function GET(req: NextRequest) {
 
         const include: any = {};
         if (includeParams) {
-          includeParams.forEach(inc => { if (inc !== 'reviews') include[inc] = true; });
+          includeParams.forEach(inc => {
+            if (inc === "reviews") return;
+            include[inc] = inc === "stock" ? { where: APPROVED_STOCK_WHERE } : true;
+          });
         } else if (!minimal) {
           include.category = true;
-          include.stock = true;
+          include.stock = { where: APPROVED_STOCK_WHERE };
           include.brand = true;
           include.activeIngredients = true;
           include.healthConcerns = true;
@@ -749,6 +755,7 @@ export async function GET(req: NextRequest) {
         } else {
           include.category = true;
           include.stock = {
+            where: APPROVED_STOCK_WHERE,
             select: {
               addedQuantity: true,
               costPerProduct: true,
@@ -862,7 +869,7 @@ export async function GET(req: NextRequest) {
               where,
               include: {
                   user: { select: { id: true, email: true, name: true, contact: true } },
-                  products: { include: { product: { include: { stock: true } } } },
+                  products: { include: { product: { include: { stock: { where: APPROVED_STOCK_WHERE } } } } },
                   payment: true
               },
               take: limit,
@@ -882,7 +889,7 @@ export async function GET(req: NextRequest) {
       const include: any = {};
       if (model === "product") {
         include.category = true;
-        include.stock = true;
+        include.stock = { where: APPROVED_STOCK_WHERE };
         include.brand = true;
         include.activeIngredients = true;
         include.healthConcerns = true;
@@ -892,7 +899,7 @@ export async function GET(req: NextRequest) {
 
       if (model === "cart") {
           include.user = { select: { id: true, email: true, name: true, contact: true, addresses: true } };
-          include.products = { include: { product: { include: { stock: true } } } };
+          include.products = { include: { product: { include: { stock: { where: APPROVED_STOCK_WHERE } } } } };
           include.payment = true;
       }
       if (model === "message") {

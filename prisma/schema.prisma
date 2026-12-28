@@ -230,23 +230,27 @@ model Stock {
 }
 
 model Inventory {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
-  localSyncId   String?   @unique
-  staffName     String?
-  type          String
-  date          DateTime?
-  rangeFrom     DateTime?
-  rangeTo       DateTime?
-  total         Float     @default(0)
-  amountPaid    Float     @default(0)
-  paymentMethod String?
-  cashPaid      Float?
-  posPayment    Float?
-  change        Float?
-  stocks        Stock[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  version       Int       @default(0)
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  localSyncId    String?   @unique
+  staffName      String?
+  type           String
+  date           DateTime?
+  rangeFrom      DateTime?
+  rangeTo        DateTime?
+  total          Float     @default(0)
+  amountPaid     Float     @default(0)
+  paymentMethod  String?
+  cashPaid       Float?
+  posPayment     Float?
+  change         Float?
+  approvalStatus String?   @default("approved")
+  createdById    String?
+  approvedById   String?
+  approvedAt     DateTime?
+  stocks         Stock[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  version        Int       @default(0)
 
   @@index([type])
   @@index([date])

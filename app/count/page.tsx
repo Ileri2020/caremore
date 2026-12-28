@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge } from "lucide-react"
+import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StockProductImageDialog } from "@/components/myComponents/subs/StockProductImageDialog"
@@ -32,6 +32,50 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
+const COUNT_STOCK_ENABLED = true
+
+type CountStockDraft = {
+  productName: string
+  isNewProduct: boolean
+  carton: boolean
+  cartonQty: string
+  packsPerCarton: string
+  pack: boolean
+  packQty: string
+  pcsCount: string
+  pcsQty: string
+  costPrice: string
+  wholesale: boolean
+  cartonSalesPrice: string
+  packSalesPrice: string
+  pcsSalesPrice: string
+  expiry: string
+}
+
+const createCountStockDraft = (productName = "", isNewProduct = false): CountStockDraft => ({
+  productName,
+  isNewProduct,
+  carton: false,
+  cartonQty: "",
+  packsPerCarton: "",
+  pack: false,
+  packQty: "",
+  pcsCount: "",
+  pcsQty: "",
+  costPrice: "",
+  wholesale: false,
+  cartonSalesPrice: "",
+  packSalesPrice: "",
+  pcsSalesPrice: "",
+  expiry: "",
+})
+
+type CountStockLine = Omit<CountStockDraft, "isNewProduct">
+
+const countStockPieces = (line: CountStockLine) =>
+  (line.carton ? Number(line.cartonQty) * Number(line.packsPerCarton) * Number(line.pcsCount) : 0)
+  + (line.pack ? Number(line.packQty) * Number(line.pcsCount) : 0)
+  + Number(line.pcsQty || 0)
 
 type ProductCountItem = {
   productName: string
@@ -122,6 +166,18 @@ export default function StockCountPage() {
   // Header controls state
   const [searchTerm, setSearchTerm] = useState("")
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false)
+  const [stockSourceEnabled, setStockSourceEnabled] = useState(false)
+  const [unstockedProductNames, setUnstockedProductNames] = useState<string[]>([])
+  const [catalogProductNames, setCatalogProductNames] = useState<string[]>([])
+  const [loadingUnstockedProducts, setLoadingUnstockedProducts] = useState(false)
+  const [stockSearchTerm, setStockSearchTerm] = useState("")
+  const [stockSearchDropdownOpen, setStockSearchDropdownOpen] = useState(false)
+  const [stockDraft, setStockDraft] = useState<CountStockDraft>(createCountStockDraft())
+  const [stockLines, setStockLines] = useState<CountStockLine[]>([])
+  const [stockCompanyName, setStockCompanyName] = useState("")
+  const [stockRepName, setStockRepName] = useState("")
+  const [stockAmountPaid, setStockAmountPaid] = useState("")
+  const [savingCountStock, setSavingCountStock] = useState(false)
   const [quickSelectedProductName, setQuickSelectedProductName] = useState<string | null>(null)
   const [quickCountedProductKeys, setQuickCountedProductKeys] = useState<Set<string>>(() => new Set())
   const [quickRemovedProductNames, setQuickRemovedProductNames] = useState<Set<string>>(() => new Set())
@@ -197,6 +253,26 @@ export default function StockCountPage() {
   }, [countDate, selectedShelfFilter])
   useEffect(() => { void refreshCountTemplates() }, [refreshCountTemplates])
   useEffect(() => {
+    if (!stockSourceEnabled) return
+    let active = true
+    setLoadingUnstockedProducts(true)
+    fetch("/api/inventory/products/unstocked-for-count")
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok) throw new Error(result?.error || "Unable to load unstocked products")
+        if (!Array.isArray(result)) throw new Error("Invalid unstocked product response")
+        if (active) setUnstockedProductNames(result.filter((name): name is string => typeof name === "string"))
+      })
+      .catch((error) => {
+        console.error("Unable to load unstocked products for Count", error)
+        if (active) toast.error(error instanceof Error ? error.message : "Unable to load unstocked products")
+      })
+      .finally(() => {
+        if (active) setLoadingUnstockedProducts(false)
+      })
+    return () => { active = false }
+  }, [stockSourceEnabled])
+  useEffect(() => {
     let active = true
     fetch("/api/inventory/products?withImages=true")
       .then((response) => {
@@ -211,6 +287,9 @@ export default function StockCountPage() {
           const image = [...(product.thumbnailUrls ?? []), ...(product.images ?? [])].find((item) => typeof item === "string" && item.trim())
           if (image) images[countProductKey(product.name)] = image
         })
+        setCatalogProductNames(data
+          .map((product: { name?: string }) => product.name)
+          .filter((name: unknown): name is string => typeof name === "string"))
         setProductImages(images)
       })
       .catch((error) => {
@@ -695,6 +774,115 @@ export default function StockCountPage() {
     }
   }
 
+  const addCountStockLine = () => {
+    const candidate: CountStockLine = {
+      productName: stockDraft.productName,
+      carton: stockDraft.carton,
+      cartonQty: stockDraft.cartonQty,
+      packsPerCarton: stockDraft.packsPerCarton,
+      pack: stockDraft.pack,
+      packQty: stockDraft.packQty,
+      pcsCount: stockDraft.pcsCount,
+      pcsQty: stockDraft.pcsQty,
+      costPrice: stockDraft.costPrice,
+      wholesale: stockDraft.wholesale,
+      cartonSalesPrice: stockDraft.cartonSalesPrice,
+      packSalesPrice: stockDraft.packSalesPrice,
+      pcsSalesPrice: stockDraft.pcsSalesPrice,
+      expiry: stockDraft.expiry,
+    }
+    const quantity = countStockPieces(candidate)
+    const cost = Number(stockDraft.costPrice)
+    const hasSelectedPackaging = stockDraft.carton || stockDraft.pack
+    const hasCartonPrice = stockDraft.carton && Number(stockDraft.cartonSalesPrice) > 0
+    const hasPackPrice = stockDraft.pack && Number(stockDraft.packSalesPrice) > 0
+    const hasPcsPrice = Number(stockDraft.pcsSalesPrice) > 0
+    if (!stockDraft.productName) {
+      toast.error("Choose a product before adding it to the stock table")
+      return
+    }
+    if (
+      !Number.isFinite(quantity) || quantity <= 0
+      || (stockDraft.carton && [stockDraft.cartonQty, stockDraft.packsPerCarton, stockDraft.pcsCount].some((value) => !Number.isFinite(Number(value)) || Number(value) <= 0))
+      || (stockDraft.pack && [stockDraft.packQty, stockDraft.pcsCount].some((value) => !Number.isFinite(Number(value)) || Number(value) <= 0))
+      || (!hasSelectedPackaging && (!Number.isFinite(Number(stockDraft.pcsQty)) || Number(stockDraft.pcsQty) <= 0))
+    ) {
+      toast.error("Enter a quantity greater than zero")
+      return
+    }
+    if (stockDraft.costPrice === "" || !Number.isFinite(cost) || cost < 0) {
+      toast.error("Enter a valid purchase cost")
+      return
+    }
+    if (!hasCartonPrice && !hasPackPrice && !hasPcsPrice) {
+      toast.error("Enter at least one sales price for the selected units")
+      return
+    }
+    if (stockLines.some((line) => countProductKey(line.productName) === countProductKey(stockDraft.productName))) {
+      toast.error("This product is already in the stock table")
+      return
+    }
+
+    setStockLines((current) => [...current, candidate])
+    setStockDraft(createCountStockDraft())
+    setStockSearchTerm("")
+    setStockSearchDropdownOpen(false)
+  }
+
+  const handleSaveCountStock = async () => {
+    if (savingCountStock) return
+    if (stockDraft.productName) {
+      toast.error("Add the selected product to the stock table before submitting")
+      return
+    }
+    if (stockLines.length === 0) {
+      toast.error("Add at least one product to the stock table")
+      return
+    }
+
+    setSavingCountStock(true)
+    try {
+      const response = await fetch("/api/inventory/stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: "count",
+          date: { date: format(countDate, "yyyy-MM-dd") },
+          companyName: stockCompanyName,
+          repName: stockRepName,
+          amountPaid: Number(stockAmountPaid) || 0,
+          rows: stockLines.map((line) => ({
+            ...line,
+            cartonQty: line.cartonQty ? Number(line.cartonQty) : "",
+            packsPerCarton: line.packsPerCarton ? Number(line.packsPerCarton) : "",
+            packQty: line.packQty ? Number(line.packQty) : "",
+            pcsCount: line.pcsCount ? Number(line.pcsCount) : "",
+            pcsQty: line.pcsQty ? Number(line.pcsQty) : "",
+            costPrice: Number(line.costPrice),
+            cartonSalesPrice: line.cartonSalesPrice ? Number(line.cartonSalesPrice) : "",
+            packSalesPrice: line.packSalesPrice ? Number(line.packSalesPrice) : "",
+            pcsSalesPrice: line.pcsSalesPrice ? Number(line.pcsSalesPrice) : "",
+            expiry: line.expiry || undefined,
+          })),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || "Unable to submit stock table")
+      setStockLines([])
+      setStockCompanyName("")
+      setStockRepName("")
+      setStockAmountPaid("")
+      toast.success(result.approvalStatus === "pending"
+        ? "Stock table submitted. It will be available after admin approval."
+        : "Stock table saved and approved.")
+    } catch (error) {
+      console.error("Unable to submit Count stock table", error)
+      toast.error(error instanceof Error ? error.message : "Unable to submit stock table")
+    } finally {
+      setSavingCountStock(false)
+    }
+  }
+
   const handleSaveStockCount = async () => {
     if (countMode === "quick" && quickSelectedProductName) {
       toast.error("Add the selected product to the count list before saving")
@@ -775,6 +963,15 @@ export default function StockCountPage() {
     if (query.length < 3) return []
     return products.filter((p) => normalizeProductSearch(p.productName).includes(query)).slice(0, 10)
   }, [searchTerm, products])
+  const stockSearchSuggestions = useMemo(() => {
+    const query = normalizeProductSearch(stockSearchTerm)
+    if (query.length < 2) return []
+    return unstockedProductNames
+      .filter((name) => normalizeProductSearch(name).includes(query))
+      .slice(0, 10)
+  }, [stockSearchTerm, unstockedProductNames])
+  const canCreateStockProduct = stockSearchTerm.trim().length >= 2
+    && !catalogProductNames.some((name) => countProductKey(name) === countProductKey(stockSearchTerm))
   const quickSelectedProduct = quickSelectedProductName
     ? products.find((product) => countProductKey(product.productName) === countProductKey(quickSelectedProductName))
     : undefined
@@ -918,9 +1115,13 @@ export default function StockCountPage() {
         value={countMode}
         onValueChange={(value) => {
           setCountMode(value as "quick" | "multi")
+          setStockSourceEnabled(false)
+          setStockDraft(createCountStockDraft())
+          setStockSearchTerm("")
           setQuickSelectedProductName(null)
           setSearchTerm("")
           setSearchDropdownOpen(false)
+          setStockSearchDropdownOpen(false)
         }}
       >
         <TabsList aria-label="Stock count mode" className="grid w-full max-w-sm grid-cols-2">
@@ -932,24 +1133,94 @@ export default function StockCountPage() {
       {/* Top Search & Filter Bar */}
       <div className="grid gap-3 grid-cols-1 md:grid-cols-4 items-end rounded-lg border bg-card p-4">
         <div className="relative md:col-span-2">
-          <Label htmlFor="top-search" className="text-sm font-semibold">Search product</Label>
+          {COUNT_STOCK_ENABLED && countMode === "quick" && !editId ? (
+            <label htmlFor="count-stock-source" className="mb-2 flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                id="count-stock-source"
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={stockSourceEnabled}
+                onChange={(event) => {
+                  setStockSourceEnabled(event.target.checked)
+                  setSearchTerm("")
+                  setStockSearchTerm("")
+                  setQuickSelectedProductName(null)
+                  setStockDraft(createCountStockDraft())
+                  setSearchDropdownOpen(false)
+                  setStockSearchDropdownOpen(false)
+                }}
+              />
+              Use unstocked imports or create a new product
+            </label>
+          ) : null}
+          <Label htmlFor={stockSourceEnabled ? "count-stock-search" : "top-search"} className="text-sm font-semibold">
+            {stockSourceEnabled ? "Search unstocked import or create new" : "Search product"}
+          </Label>
           <div className="relative mt-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              id="top-search"
+              id={stockSourceEnabled ? "count-stock-search" : "top-search"}
               className="pl-9"
-              placeholder="Type product name (3+ letters)..."
-              value={searchTerm}
-              onFocus={() => { if (searchTerm.trim().length >= 3) setSearchDropdownOpen(true) }}
-              onChange={(e) => {
-                setSearchTerm(e.target.value)
-                setQuickSelectedProductName(null)
-                setSearchDropdownOpen(e.target.value.trim().length >= 3)
+              placeholder={stockSourceEnabled ? "Search pending-price products (2+ letters)..." : "Type product name (3+ letters)..."}
+              value={stockSourceEnabled ? stockSearchTerm : searchTerm}
+              onFocus={() => {
+                if (stockSourceEnabled && stockSearchTerm.trim().length >= 2) setStockSearchDropdownOpen(true)
+                if (!stockSourceEnabled && searchTerm.trim().length >= 3) setSearchDropdownOpen(true)
               }}
-              onBlur={() => { setTimeout(() => setSearchDropdownOpen(false), 150) }}
+              onChange={(e) => {
+                if (stockSourceEnabled) {
+                  setStockSearchTerm(e.target.value)
+                  setStockDraft(createCountStockDraft())
+                  setStockSearchDropdownOpen(e.target.value.trim().length >= 2)
+                } else {
+                  setSearchTerm(e.target.value)
+                  setQuickSelectedProductName(null)
+                  setSearchDropdownOpen(e.target.value.trim().length >= 3)
+                }
+              }}
+              onBlur={() => {
+                if (stockSourceEnabled) setTimeout(() => setStockSearchDropdownOpen(false), 150)
+                else setTimeout(() => setSearchDropdownOpen(false), 150)
+              }}
             />
           </div>
-          {searchDropdownOpen && searchSuggestions.length > 0 ? (
+          {stockSourceEnabled && stockSearchDropdownOpen && (stockSearchSuggestions.length > 0 || canCreateStockProduct) ? (
+            <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+              {stockSearchSuggestions.map((productName) => (
+                <button
+                  key={productName}
+                  type="button"
+                  className="flex w-full items-center justify-between rounded px-2 py-2 text-left text-sm hover:bg-accent"
+                  onMouseDown={(event) => {
+                    event.preventDefault()
+                    setStockDraft(createCountStockDraft(productName))
+                    setStockSearchTerm(productName)
+                    setStockSearchDropdownOpen(false)
+                  }}
+                >
+                  <span className="font-medium">{productName}</span>
+                  <span className="text-xs text-muted-foreground">Imported · pending price</span>
+                </button>
+              ))}
+              {canCreateStockProduct ? (
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between rounded px-2 py-2 text-left text-sm hover:bg-accent"
+                  onMouseDown={(event) => {
+                    event.preventDefault()
+                    const productName = stockSearchTerm.replace(/\s+/g, " ").trim()
+                    setStockDraft(createCountStockDraft(productName, true))
+                    setStockSearchTerm(productName)
+                    setStockSearchDropdownOpen(false)
+                  }}
+                >
+                  <span className="font-medium">Create “{stockSearchTerm.trim()}”</span>
+                  <span className="text-xs text-muted-foreground">New product</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {!stockSourceEnabled && searchDropdownOpen && searchSuggestions.length > 0 ? (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
               {searchSuggestions.map((item) => (
                 <button
@@ -978,6 +1249,11 @@ export default function StockCountPage() {
               ))}
             </div>
           ) : null}
+          {stockSourceEnabled && stockSearchTerm.trim().length >= 2 && !loadingUnstockedProducts
+            && stockSearchSuggestions.length === 0 && !canCreateStockProduct ? (
+              <p className="mt-2 text-xs text-muted-foreground">No pending-price unstocked import matches this name. Switch the checkbox off to choose an existing stocked product.</p>
+            ) : null}
+          {stockSourceEnabled && loadingUnstockedProducts ? <p className="mt-2 text-xs text-muted-foreground">Loading unstocked imports...</p> : null}
         </div>
 
         <div>
@@ -999,7 +1275,108 @@ export default function StockCountPage() {
         </div>
       </div>
 
-      {countMode === "quick" && quickSelectedProduct ? (
+      {countMode === "quick" && stockSourceEnabled && stockDraft.productName ? (
+        <section aria-labelledby="count-stock-product-title" className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {stockDraft.isNewProduct ? "New catalog product" : "Unstocked imported product"}
+              </p>
+              <h2 id="count-stock-product-title" className="text-xl font-bold">{stockDraft.productName}</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <StockProductImageDialog
+                productName={stockDraft.productName}
+                imageUrl={productImages[countProductKey(stockDraft.productName)]}
+                onImageSaved={(imageUrl) => setProductImages((current) => ({
+                  ...current,
+                  [countProductKey(stockDraft.productName)]: imageUrl,
+                }))}
+              />
+              <Button type="button" variant="ghost" onClick={() => {
+                setStockDraft(createCountStockDraft())
+                setStockSearchTerm("")
+              }}>
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex items-center gap-2 rounded-lg border bg-background/70 p-3 text-sm font-medium">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={stockDraft.carton} onChange={(event) => setStockDraft((current) => ({ ...current, carton: event.target.checked }))} />
+              Carton units
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border bg-background/70 p-3 text-sm font-medium">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={stockDraft.pack} onChange={(event) => setStockDraft((current) => ({ ...current, pack: event.target.checked }))} />
+              Pack units
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border bg-background/70 p-3 text-sm font-medium">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={stockDraft.wholesale} onChange={(event) => setStockDraft((current) => ({ ...current, wholesale: event.target.checked }))} />
+              Wholesale prices
+            </label>
+            {stockDraft.carton ? (
+              <>
+                <div className="rounded-lg border bg-background/70 p-3">
+                  <Label htmlFor="count-stock-carton-qty">Carton quantity</Label>
+                  <Input id="count-stock-carton-qty" type="number" min="1" value={stockDraft.cartonQty} onChange={(event) => setStockDraft((current) => ({ ...current, cartonQty: event.target.value }))} />
+                </div>
+                <div className="rounded-lg border bg-background/70 p-3">
+                  <Label htmlFor="count-stock-packs-per-carton">Packs per carton</Label>
+                  <Input id="count-stock-packs-per-carton" type="number" min="1" value={stockDraft.packsPerCarton} onChange={(event) => setStockDraft((current) => ({ ...current, packsPerCarton: event.target.value }))} />
+                </div>
+              </>
+            ) : null}
+            {stockDraft.pack ? (
+              <div className="rounded-lg border bg-background/70 p-3">
+                <Label htmlFor="count-stock-pack-qty">Pack quantity</Label>
+                <Input id="count-stock-pack-qty" type="number" min="1" value={stockDraft.packQty} onChange={(event) => setStockDraft((current) => ({ ...current, packQty: event.target.value }))} />
+              </div>
+            ) : null}
+            {stockDraft.carton || stockDraft.pack ? (
+              <div className="rounded-lg border bg-background/70 p-3">
+                <Label htmlFor="count-stock-pcs-count">Pieces per pack</Label>
+                <Input id="count-stock-pcs-count" type="number" min="1" value={stockDraft.pcsCount} onChange={(event) => setStockDraft((current) => ({ ...current, pcsCount: event.target.value }))} />
+              </div>
+            ) : null}
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="count-stock-pcs-qty">Loose pieces</Label>
+              <Input id="count-stock-pcs-qty" type="number" min="0" value={stockDraft.pcsQty} onChange={(event) => setStockDraft((current) => ({ ...current, pcsQty: event.target.value }))} />
+            </div>
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="count-stock-cost">Purchase cost</Label>
+              <Input id="count-stock-cost" type="number" min="0" step="0.01" value={stockDraft.costPrice} onChange={(event) => setStockDraft((current) => ({ ...current, costPrice: event.target.value }))} />
+            </div>
+            {stockDraft.carton ? (
+              <div className="rounded-lg border bg-background/70 p-3">
+                <Label htmlFor="count-stock-carton-price">Carton sales price</Label>
+                <Input id="count-stock-carton-price" type="number" min="0" step="0.01" value={stockDraft.cartonSalesPrice} onChange={(event) => setStockDraft((current) => ({ ...current, cartonSalesPrice: event.target.value }))} />
+              </div>
+            ) : null}
+            {stockDraft.pack ? (
+              <div className="rounded-lg border bg-background/70 p-3">
+                <Label htmlFor="count-stock-pack-price">Pack sales price</Label>
+                <Input id="count-stock-pack-price" type="number" min="0" step="0.01" value={stockDraft.packSalesPrice} onChange={(event) => setStockDraft((current) => ({ ...current, packSalesPrice: event.target.value }))} />
+              </div>
+            ) : null}
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="count-stock-pcs-price">Piece sales price</Label>
+              <Input id="count-stock-pcs-price" type="number" min="0" step="0.01" value={stockDraft.pcsSalesPrice} onChange={(event) => setStockDraft((current) => ({ ...current, pcsSalesPrice: event.target.value }))} />
+            </div>
+            <div className="rounded-lg border bg-background/70 p-3">
+              <Label htmlFor="count-stock-expiry">Expiry date</Label>
+              <Input id="count-stock-expiry" type="date" value={stockDraft.expiry} onChange={(event) => setStockDraft((current) => ({ ...current, expiry: event.target.value }))} />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" onClick={addCountStockLine}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add to stock table
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {countMode === "quick" && !stockSourceEnabled && quickSelectedProduct ? (
         <section aria-labelledby="quick-count-product-title" className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1397,7 +1774,83 @@ export default function StockCountPage() {
         </Table>
         </div>
       ) : null}
-      {countMode === "quick" && quickCountedProductKeys.size === 0 && !quickSelectedProduct && !loading ? (
+      {COUNT_STOCK_ENABLED && stockLines.length > 0 ? (
+        <section className="space-y-4 rounded-lg border bg-card p-4" aria-labelledby="count-stock-table-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="count-stock-table-title" className="text-xl font-semibold">Stock table from Count</h2>
+              <p className="text-sm text-muted-foreground">
+                Staff submissions stay pending until an admin approves this entire table from Stock History.
+              </p>
+            </div>
+            <span className="text-sm text-muted-foreground">{stockLines.length} product line(s)</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <Label htmlFor="count-stock-company">Company name</Label>
+              <Input id="count-stock-company" value={stockCompanyName} onChange={(event) => setStockCompanyName(event.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="count-stock-rep">Rep name</Label>
+              <Input id="count-stock-rep" value={stockRepName} onChange={(event) => setStockRepName(event.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="count-stock-paid">Amount paid</Label>
+              <Input id="count-stock-paid" type="number" min="0" step="0.01" value={stockAmountPaid} onChange={(event) => setStockAmountPaid(event.target.value)} />
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Units / total pieces</TableHead>
+                  <TableHead>Purchase cost</TableHead>
+                  <TableHead>Selling prices</TableHead>
+                  <TableHead>Expiry</TableHead>
+                  <TableHead>Remove</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {stockLines.map((line, index) => (
+                  <TableRow key={`${countProductKey(line.productName)}-${index}`}>
+                    <TableCell className="font-medium">{line.productName}</TableCell>
+                    <TableCell>
+                      <span className="block">{countStockPieces(line).toLocaleString()} pcs total</span>
+                      {line.carton ? <span className="block text-xs text-muted-foreground">{line.cartonQty} carton(s) × {line.packsPerCarton} packs × {line.pcsCount} pcs</span> : null}
+                      {line.pack ? <span className="block text-xs text-muted-foreground">{line.packQty} pack(s) × {line.pcsCount} pcs</span> : null}
+                      {Number(line.pcsQty) > 0 ? <span className="block text-xs text-muted-foreground">{line.pcsQty} loose pcs</span> : null}
+                    </TableCell>
+                    <TableCell>₦{Number(line.costPrice).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <span className="block text-xs">{line.wholesale ? "Wholesale" : "Retail"}</span>
+                      {Number(line.cartonSalesPrice) > 0 ? <span className="block text-xs">Carton ₦{Number(line.cartonSalesPrice).toLocaleString()}</span> : null}
+                      {Number(line.packSalesPrice) > 0 ? <span className="block text-xs">Pack ₦{Number(line.packSalesPrice).toLocaleString()}</span> : null}
+                      {Number(line.pcsSalesPrice) > 0 ? <span className="block text-xs">Piece ₦{Number(line.pcsSalesPrice).toLocaleString()}</span> : null}
+                    </TableCell>
+                    <TableCell>{line.expiry || "-"}</TableCell>
+                    <TableCell>
+                      <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${line.productName} from stock table`} onClick={() => setStockLines((current) => current.filter((_, rowIndex) => rowIndex !== index))}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium">
+              Total purchase cost: ₦{stockLines.reduce((sum, line) => sum + (Number(line.costPrice) || 0), 0).toLocaleString()}
+            </p>
+            <Button type="button" onClick={() => void handleSaveCountStock()} disabled={savingCountStock}>
+              {savingCountStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+              {savingCountStock ? "Submitting..." : "Submit stock table"}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      {countMode === "quick" && !stockSourceEnabled && quickCountedProductKeys.size === 0 && !quickSelectedProduct && !loading ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           Search for a product, enter its physical count, then add it to the count list.
         </p>
