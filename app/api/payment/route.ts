@@ -8,6 +8,7 @@ import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { getOpenMapDeliveryQuote, MapProviderError } from "@/lib/open-maps";
 import { getProductPrice } from "@/lib/stock-pricing";
 import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
+import { enableSupermarket } from "@/data/env";
 
 
 function generateTxRef() {
@@ -307,6 +308,9 @@ export async function POST(req: NextRequest) {
       const product = productsById.get(item.productId);
       if (!product) {
         return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
+      }
+      if (!enableSupermarket && product.storeType === "SUPERMARKET") {
+        return NextResponse.json({ error: "Supermarket products cannot currently be purchased." }, { status: 400 });
       }
       if (product.regulatoryClassification === "Controlled Medicine") {
         return NextResponse.json({ error: `"${product.name}" is not available for online sale.` }, { status: 400 });

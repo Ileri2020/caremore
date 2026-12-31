@@ -1,11 +1,13 @@
 import { GlobalSearch, Stocks } from "@/components/myComponents/subs";
-import { ShoppingBasket } from "lucide-react";
-import { supermarketName } from "@/data/env";
+import { redirect } from "next/navigation";
+import { enableSupermarket, supermarketName } from "@/data/env";
 
 const SHOW_PRODUCTS_WITHOUT_IMAGES = true;
 const SHOW_PRODUCTS_WITHOUT_PRICE = true;
 
 export default function SupermarketPage() {
+  if (!enableSupermarket) redirect("/store");
+
   return (
     <main className="w-full overflow-x-clip px-2 py-4 md:px-4">
       <div className="mx-auto w-full max-w-7xl">

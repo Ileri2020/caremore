@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
+import { enableSupermarket } from "@/data/env";
 
 type AttachItem = {
   productId: string;
@@ -67,10 +68,14 @@ export async function POST(request: NextRequest) {
         price: true,
         requiresPrescription: true,
         regulatoryClassification: true,
+        storeType: true,
       },
     });
     if (products.length !== quantities.size) {
       return NextResponse.json({ error: "One or more selected products are no longer available." }, { status: 400 });
+    }
+    if (!enableSupermarket && products.some((product) => product.storeType === "SUPERMARKET")) {
+      return NextResponse.json({ error: "Supermarket products cannot currently be added to your cart." }, { status: 400 });
     }
     if (products.some((product) => !Number.isFinite(product.price) || product.price < 0)) {
       return NextResponse.json({ error: "One or more selected products have an invalid price." }, { status: 400 });

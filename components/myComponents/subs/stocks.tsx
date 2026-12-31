@@ -208,7 +208,8 @@ const Stocks = ({
                 inStock: true, 
                 originalPrice: Number(product.price) * 1.2, 
                 rating: 5,
-                categoryName: categoryFilter || product.category?.name || (storeType === "SUPERMARKET" ? "Supermarket" : "Pharmacy")
+                categoryName: categoryFilter || product.category?.name || (storeType === "SUPERMARKET" ? "Supermarket" : "Pharmacy"),
+                storeType,
               }}
               onAddToCart={(selectedProduct) => addItem(selectedProduct, 1)}
               onAddToWishlist={() => handleAddToWishlist(product.id)}

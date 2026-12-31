@@ -5,7 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button";
 import { AffiliateDialog } from "./AffiliateDialog";
-import { appNameLower, instagramUrl, SEO_CONFIG, supportEmail } from "@/data/env";
+import { appNameLower, enableSupermarket, instagramUrl, SEO_CONFIG, supportEmail } from "@/data/env";
 
 export function Footer({ className }: { className?: string }) {
   const [categories, setCategories] = React.useState<{ id: string, name: string }[]>([]);
@@ -13,7 +13,9 @@ export function Footer({ className }: { className?: string }) {
   React.useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const res = await fetch("/api/dbhandler?model=category");
+        const res = await fetch(enableSupermarket
+          ? "/api/dbhandler?model=category"
+          : "/api/dbhandler?model=category&storeType=PHARMACY");
         const data = await res.json();
         setCategories(data.slice(0, 5)); // Take first 5 for footer
       } catch (err) {
@@ -34,6 +36,7 @@ export function Footer({ className }: { className?: string }) {
     { href: "/home", label: "Home" },
     { href: "/about", label: "About Us" },
     { href: "/store", label: "Store" },
+    ...(enableSupermarket ? [{ href: "/supermarket", label: "Supermarket" }] : []),
     { href: "/account", label: "User Account" },
   ];
   

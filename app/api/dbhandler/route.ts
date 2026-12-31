@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcrypt";
 import cloudinary from "cloudinary";
 import { auth } from "@/auth";
-import { appLogoUrl } from "@/data/env";
+import { appLogoUrl, enableSupermarket } from "@/data/env";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { getProductImageSource } from "@/lib/product-image";
 import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
@@ -1182,6 +1182,7 @@ export async function POST(req: NextRequest) {
           price: true;
           requiresPrescription: true;
           regulatoryClassification: true;
+          storeType: true;
         };
       }>;
       const dbProducts = await prisma.product.findMany({
@@ -1192,8 +1193,12 @@ export async function POST(req: NextRequest) {
           price: true,
           requiresPrescription: true,
           regulatoryClassification: true,
+          storeType: true,
         },
       }) as CartProduct[];
+      if (!enableSupermarket && dbProducts.some((product) => product.storeType === "SUPERMARKET")) {
+        return NextResponse.json({ error: "Supermarket products cannot currently be added to your cart." }, { status: 400 });
+      }
       if (dbProducts.some((product) => product.regulatoryClassification === "Controlled Medicine")) {
         return NextResponse.json({ error: "Controlled medicines are not available for online sale." }, { status: 400 });
       }

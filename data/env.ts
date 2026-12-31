@@ -10,6 +10,7 @@ export const preferredSocialHandle = "@futuremedpharmacy"
 export const pharmacyTagline = "Your neighbourhood pharmacy"
 export const useLogo2 = true
 export const enableAnimatedBackgrounds = false
+export const enableSupermarket = false
 export const appNameUpper = name.toUpperCase()
 export const appNameLower = name.toLowerCase()
 export const appSlug = appNameLower.replace(/[^a-z0-9]+/g, "")
@@ -38,18 +39,20 @@ export const localHttpsUrl = "https://localhost:3000"
 export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
 // Contact & Social
-export const pharmacyNeighborhood = "Awoyaya"
-export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
+export const pharmacyNeighborhood = "Ikorodu"
+export const pharmacyAddress = "Shop 4 Nitel estate gate, beside KRD fuel station, along awolowo Rd ikorodu Lagos"
 export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
 export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`
 export const productPriceMarkup = 1.3
 export const deliveryPricePerKm = 70
 export const supportEmail = "caremorepharmacy1@gmail.com"
 export const pharmacyPhoneNumbers = [
-  { display: "0805 468 5586", tel: "+2348054685586", whatsapp: "2348054685586" },
+  { display: "08054685586", tel: "+2348054685586", whatsapp: "2348054685586" },
+  { display: "07033818380", tel: "+2347033818380", whatsapp: "2348054685586" },
+  { display: "08068341592", tel: "+2348068341592", whatsapp: "2348054685586" },
 ] as const
 export const pharmacyWhatsappNumber = pharmacyPhoneNumbers[0].whatsapp
-export const pharmacyWhatsappUrl = "https://wa.me/message/OR3EAANYQV6FH1"
+export const pharmacyWhatsappUrl = `https://wa.me/${pharmacyWhatsappNumber}`
 export const pharmacyWebsiteUrl = "https://www.caremorepharmacy.com"
 export const pharmacyWebsiteDomain = new URL(pharmacyWebsiteUrl).host
 export const pharmacyOpeningHours = [

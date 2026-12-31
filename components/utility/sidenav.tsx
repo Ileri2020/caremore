@@ -16,7 +16,7 @@ import { SnapPrescription } from "../myComponents/subs/SnapPrescription";
 import { useAppContext } from "@/hooks/useAppContext";
 import { signOut, useSession } from "next-auth/react";
 import { Login, Signup } from "../myComponents/subs";
-import { name } from "@/data/env";
+import { enableSupermarket, name } from "@/data/env";
 import { AppLogo } from "@/components/myComponents/subs/AppLogo";
 
 const inventoryLinks = [
@@ -58,14 +58,15 @@ const Sidenav = () => {
     const brandTail = brandWord.slice(4);
     const brandSuffix = name.slice(brandWord.length);
     const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff");
-    const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
-    const searchStoreType = pathname.startsWith("/supermarket") ? "SUPERMARKET" : "PHARMACY";
+    const isSupermarketPath = pathname === "/supermarket" || pathname.startsWith("/supermarket/");
+    const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || (enableSupermarket && isSupermarketPath);
+    const searchStoreType = enableSupermarket && isSupermarketPath ? "SUPERMARKET" : "PHARMACY";
     const isAdmin = session?.user?.role === "admin";
     const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff";
     const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff";
     const navigationLinks = inventoryMode
         ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
-        : [...Links.Links, ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])];
+        : [...Links.Links.filter((link) => enableSupermarket || link.path !== "/supermarket"), ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])];
     const [concerns, setConcerns] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
     const [showAllConcerns, setShowAllConcerns] = useState(false);

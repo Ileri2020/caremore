@@ -13,6 +13,7 @@ export interface CartItem {
   price: number;
   quantity: number;
   regulatoryClassification?: string;
+  storeType?: "PHARMACY" | "SUPERMARKET";
   requiresPrescription?: boolean;
   pharmacyApprovalStatus?: "not_required" | "pending" | "approved" | "rejected";
   customName?: string;

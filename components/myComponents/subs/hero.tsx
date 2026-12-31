@@ -8,7 +8,7 @@ import { Phone, MessageCircle, Clock, ShieldCheck, HeartPulse, Camera, ArrowRigh
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { name, pharmacyPhoneNumbers } from "@/data/env";
+import { enableSupermarket, name, pharmacyPhoneNumbers } from "@/data/env";
 import { AppLogo } from "./AppLogo";
 import { CompactHeaderSearch } from "./CompactHeaderSearch";
 import landingimg from '@/public/pharmacist.png'
@@ -561,13 +561,15 @@ export const HeroBannerSection = () => {
                 </Link>
               </Button>
 
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 w-full rounded-xl border-2 border-accent bg-transparent p-2 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-auto md:flex-none md:px-4 md:text-sm"
-              >
-                <Link href="/supermarket">Supermarket</Link>
-              </Button>
+              {enableSupermarket ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-10 w-full rounded-xl border-2 border-accent bg-transparent p-2 font-semibold text-accent shadow-[-6px_-6px_0_hsl(var(--accent)/0.22),-10px_-10px_20px_hsl(var(--foreground)/0.34),inset_1px_1px_0_hsl(var(--accent)/0.3)] transition-all hover:-translate-y-0.5 hover:bg-forest-foreground/15 hover:shadow-[-8px_-8px_0_hsl(var(--accent)/0.3),-14px_-14px_26px_hsl(var(--foreground)/0.46),inset_1px_1px_0_hsl(var(--accent)/0.42)] focus-visible:ring-2 focus-visible:ring-accent-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-auto md:flex-none md:px-4 md:text-sm"
+                >
+                  <Link href="/supermarket">Supermarket</Link>
+                </Button>
+              ) : null}
 
               {/* <div className="flex items-center gap-2 sm:gap-3">
                 

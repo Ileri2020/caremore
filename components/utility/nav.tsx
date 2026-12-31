@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { enableSupermarket } from "@/data/env";
 import {
   Tooltip,
   TooltipContent,
@@ -57,7 +58,7 @@ const Nav = () => {
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
   const navigationLinks = inventoryMode
     ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
-    : [...Links.Links, ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
+    : [...Links.Links.filter((link) => enableSupermarket || link.path !== "/supermarket"), ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
   const overflowLinks = navigationLinks.slice(maxVisibleLinks)

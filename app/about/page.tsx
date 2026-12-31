@@ -2,75 +2,39 @@
 
 import { motion } from "framer-motion";
 import Image from "next/image";
-import {
-  Activity,
-  Clock3,
-  HeartPulse,
-  MessageCircle,
-  Pill,
-  ShieldCheck,
-  Stethoscope,
-  Users,
-} from "lucide-react";
+import { Clock3, HeartPulse, ShieldCheck } from "lucide-react";
 import {
   companyName,
-  formerBusinessName,
   name,
   pharmacyAddress,
   pharmacyMapUrl,
-  pharmacyNeighborhood,
   pharmacyOpeningHours,
   pharmacyPhoneNumbers,
-  pharmacyTagline,
-  pharmacyWebsiteDomain,
   pharmacyWhatsappUrl,
   supportEmail,
 } from "@/data/env";
 
-const services = [
+const commitments = [
   {
-    icon: <Pill className="h-6 w-6 text-primary" />,
-    title: "Sourcing and supply",
-    description: "We source rare medicines and supply medicines, medical devices, and vaccines to individuals, hospitals, and other health-related institutions.",
+    title: "Quality",
+    description: "We are committed to providing quality-assured healthcare products and professional pharmaceutical services.",
   },
   {
-    icon: <Activity className="h-6 w-6 text-primary" />,
-    title: "Vaccination services",
-    description: "Vaccinations for adults and children, including travel vaccines. Available vaccines include hepatitis A and B, typhoid, chickenpox, cholera, measles, and rotavirus.",
+    title: "Compassion",
+    description: "We treat everyone with empathy, respect, dignity, and genuine concern.",
   },
   {
-    icon: <Stethoscope className="h-6 w-6 text-primary" />,
-    title: "Point-of-care rapid tests",
-    description: "Rapid testing is available for malaria, typhoid, H. pylori, hepatitis B, tuberculosis, sexually transmitted infections, HIV, and more.",
+    title: "Accessibility",
+    description: "We strive to make healthcare products and services more accessible and convenient.",
   },
   {
-    icon: <MessageCircle className="h-6 w-6 text-primary" />,
-    title: "Medication therapy management",
-    description: "Personalized medication reviews and counselling help identify duplication, interactions, and adverse reactions; support adherence; monitor treatment; and guide follow-up or referrals.",
+    title: "Trust",
+    description: "We uphold professionalism, integrity, and responsible pharmaceutical practice.",
   },
   {
-    icon: <ShieldCheck className="h-6 w-6 text-primary" />,
-    title: "HMO fulfilment centre",
-    description: "Collect medications approved by your HMO. Our partner HMOs include Wella Health, Famasi Africa, and LASHMA (Lagos State).",
+    title: "Innovation",
+    description: "We continually embrace better ways to deliver healthcare and improve patients' experiences.",
   },
-  {
-    icon: <HeartPulse className="h-6 w-6 text-primary" />,
-    title: "Online ordering and delivery",
-    description: `Order through ${pharmacyWebsiteDomain} or WhatsApp at ${pharmacyPhoneNumbers[0].display}, with door-to-door delivery.`,
-  },
-  {
-    icon: <Users className="h-6 w-6 text-primary" />,
-    title: "Sponsored community outreach",
-    description: "We partner with cooperatives, churches, mosques, community organizations, and estates to organize and deliver medical outreach.",
-  },
-];
-
-const reasons = [
-  "Medicine and medical-supply sourcing for individuals and health institutions.",
-  "Adult, child, and travel vaccination services.",
-  "Point-of-care rapid testing and pharmacist-led medication counselling.",
-  "Medication collection through partner HMO plans.",
-  "Online ordering, door-to-door delivery, and community health outreach.",
 ];
 
 export default function About() {
@@ -81,87 +45,66 @@ export default function About() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mx-auto max-w-3xl space-y-4 text-center"
+          className="mx-auto max-w-4xl space-y-5 text-center"
         >
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">{companyName}</p>
-          <h1 className="text-4xl font-black tracking-tight text-foreground md:text-5xl">
-            {pharmacyTagline}
-          </h1>
+          <h1 className="text-4xl font-black tracking-tight text-foreground md:text-5xl">About Us</h1>
           <p className="text-lg leading-relaxed text-muted-foreground">
-            {name} is a pharmacist-led community pharmacy in {pharmacyNeighborhood}, offering professional care,
-            medicine sourcing, vaccination, rapid testing, and medication therapy support.
+            At Caremore Pharmacy, we believe that healthcare is about caring for people, improving lives, restoring hope, and building healthier communities.
           </p>
-          <p className="text-sm text-muted-foreground">Formerly {formerBusinessName}</p>
         </motion.header>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <article className="rounded-2xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-8">
-            <Users className="mb-4 h-8 w-8 text-primary" />
-            <h2 className="mb-3 text-2xl font-bold">About {name}</h2>
-            <p className="leading-relaxed text-muted-foreground">
-              We serve individuals, families, hospitals, and other health-related institutions in {pharmacyNeighborhood}
-              and nearby communities. Our pharmacy team supports medicine sourcing, vaccination, rapid testing,
-              medication reviews, and HMO prescription fulfilment.
-            </p>
-          </article>
-          <article className="rounded-2xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-8">
-            <ShieldCheck className="mb-4 h-8 w-8 text-primary" />
-            <h2 className="mb-3 text-2xl font-bold">Our promise</h2>
-            <p className="leading-relaxed text-muted-foreground">
-              {name} brings professional pharmacy services closer to our community through clear medication
-              guidance, online ordering, door-to-door delivery, and outreach with local organizations.
-            </p>
-          </article>
+        <section aria-labelledby="our-story-heading" className="space-y-6 rounded-3xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-10">
+          <div className="flex items-center gap-3">
+            <HeartPulse className="h-8 w-8 shrink-0 text-primary" />
+            <h2 id="our-story-heading" className="text-2xl font-bold md:text-3xl">Our Story</h2>
+          </div>
+          <p className="text-lg font-semibold leading-relaxed text-foreground">
+            Our story is built around one simple but powerful belief: Everyone deserves access to quality, affordable, and compassionate healthcare.
+          </p>
+          <p className="leading-relaxed text-muted-foreground">
+            We established Caremore Pharmacy with a vision to make reliable pharmaceutical care accessible, convenient, and centred on the needs of every individual and family we serve.
+          </p>
+          <p className="leading-relaxed text-muted-foreground">
+            We are embracing smarter ways to bring quality healthcare closer to your doorstep through innovation such as telemedicine consultation, online pharmacy services and medication ordering, Point of care screening services, Health insurance collaboration, and convenient medication delivery.
+          </p>
         </section>
 
-        <section aria-labelledby="services-heading" className="space-y-6">
+        <section aria-labelledby="commitments-heading" className="space-y-6">
           <div className="mx-auto max-w-2xl space-y-2 text-center">
-            <h2 id="services-heading" className="text-3xl font-bold">How we can help</h2>
-            <p className="text-muted-foreground">
-              Pharmacy and community health services for individuals, families, and healthcare providers.
-            </p>
+            <h2 id="commitments-heading" className="text-3xl font-bold">Our Commitments</h2>
+            <p className="text-muted-foreground">The principles that guide how we care for our community.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <article
-                key={service.title}
-                className="rounded-2xl border border-primary/10 bg-background/80 p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                  {service.icon}
-                </div>
-                <h3 className="mb-2 text-lg font-semibold">{service.title}</h3>
-                <p className=" leading-relaxed text-muted-foreground">{service.description}</p>
+            {commitments.map((commitment) => (
+              <article key={commitment.title} className="rounded-2xl border border-primary/10 bg-background/80 p-6 shadow-sm">
+                <ShieldCheck className="mb-4 h-7 w-7 text-primary" />
+                <h3 className="mb-2 text-lg font-semibold">{commitment.title}</h3>
+                <p className="leading-relaxed text-muted-foreground">{commitment.description}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-6 shadow-md shadow-accent/20 md:p-8">
-          <div className="grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:items-center">
-            <div>
-              <HeartPulse className="mb-4 h-9 w-9 text-primary" />
-              <h2 className="text-2xl font-bold">Care that puts people first</h2>
-              <p className="mt-2 leading-relaxed text-muted-foreground">
-                Our locally rooted team is committed to fair prices, accessible advice, and
-                pharmacist-led care.
-              </p>
-            </div>
-            <ul className="space-y-3">
-              {reasons.map((reason) => (
-                <li key={reason} className="flex items-start gap-3 leading-relaxed">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>{reason}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section aria-label="Our vision and mission" className="grid gap-6 md:grid-cols-2">
+          <article className="rounded-2xl border border-accent/25 bg-gradient-to-br from-background via-accent/10 to-accent/20 p-6 shadow-sm md:p-8">
+            <h2 className="mb-3 text-2xl font-bold">Our Vision</h2>
+            <p className="leading-relaxed text-muted-foreground">
+              To become a trusted and innovative healthcare partner, making quality pharmaceutical care accessible to every household.
+            </p>
+          </article>
+          <article className="rounded-2xl border border-primary/15 bg-background/80 p-6 shadow-sm md:p-8">
+            <h2 className="mb-3 text-2xl font-bold">Our Mission</h2>
+            <p className="leading-relaxed text-muted-foreground">
+              To deliver safe, quality, affordable, and patient-centred pharmaceutical services through professionalism, compassion, and innovation.
+            </p>
+          </article>
         </section>
 
         <section aria-labelledby="visit-heading" className="rounded-2xl border bg-background p-6 shadow-sm md:p-8">
           <div className="mb-6">
             <h2 id="visit-heading" className="text-2xl font-bold">Visit or contact us</h2>
-            <p className="mt-2 text-muted-foreground">We look forward to welcoming you to our {pharmacyNeighborhood} pharmacy.</p>
+            <p className="mt-2 text-muted-foreground">We look forward to hearing from you.</p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-4">
@@ -175,39 +118,21 @@ export default function About() {
                 <Image src="/contact-icons/address.svg" alt="" width={20} height={20} className="mt-0.5 h-5 w-5 shrink-0" />
                 <span>{pharmacyAddress}</span>
               </a>
-              <a
-                href={`mailto:${supportEmail}`}
-                aria-label={`Email ${name} at ${supportEmail}`}
-                title={supportEmail}
-                className="flex items-center gap-3 hover:text-primary"
-              >
+              <a href={`mailto:${supportEmail}`} aria-label={`Email ${name} at ${supportEmail}`} className="flex items-center gap-3 hover:text-primary">
                 <Image src="/contact-icons/email.png" alt="" width={24} height={24} className="h-6 w-6 shrink-0 object-contain" />
                 <span>{supportEmail}</span>
               </a>
-              <div className="flex flex-wrap gap-3">
+              <div className="space-y-2">
                 {pharmacyPhoneNumbers.map((phone) => (
-                  <div key={phone.tel} className="flex items-center gap-2">
-                    <a
-                      href={`tel:${phone.tel}`}
-                      aria-label={`Call ${name} at ${phone.display}`}
-                      title={`Call ${phone.display}`}
-                      className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Image src="/contact-icons/phone.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
-                    </a>
+                  <a key={phone.tel} href={`tel:${phone.tel}`} className="flex items-center gap-3 hover:text-primary">
+                    <Image src="/contact-icons/phone.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
                     <span>{phone.display}</span>
-                    <a
-                      href={pharmacyWhatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`WhatsApp ${name} at ${phone.display}`}
-                      title={`WhatsApp ${phone.display}`}
-                      className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Image src="/contact-icons/whatsapp.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
-                    </a>
-                  </div>
+                  </a>
                 ))}
+                <a href={pharmacyWhatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-primary hover:underline">
+                  <Image src="/contact-icons/whatsapp.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+                  <span>WhatsApp: {pharmacyPhoneNumbers[0].display}</span>
+                </a>
               </div>
             </div>
             <div className="rounded-xl bg-muted/50 p-4">

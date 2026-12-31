@@ -4,6 +4,7 @@ import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { prisma } from "@/lib/prisma";
 import { getProductPrice } from "@/lib/stock-pricing";
 import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
+import { enableSupermarket } from "@/data/env";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -65,6 +66,9 @@ export async function POST(request: NextRequest) {
       }
       if (!item.product || item.product.regulatoryClassification === "Controlled Medicine") {
         return NextResponse.json({ error: "This order contains a product that cannot be sold online." }, { status: 400 });
+      }
+      if (!enableSupermarket && item.product.storeType === "SUPERMARKET") {
+        return NextResponse.json({ error: "Supermarket products cannot currently be purchased." }, { status: 400 });
       }
       const price = getProductPrice(item.product);
       if (!Number.isFinite(price) || price <= 0) {

@@ -4,8 +4,9 @@ import { CiShoppingCart, } from "react-icons/ci"
 import { IoMdHelp } from "react-icons/io";
 import { VscAccount } from "react-icons/vsc";
 import { MessageCircle, ShoppingBasket } from "lucide-react";
+import { enableSupermarket } from "./env";
 
-export default {Links : [
+const links = [
     {
       name: <AiOutlineHome />,
       title: "Home",
@@ -16,11 +17,11 @@ export default {Links : [
       title: "Pharmacy",
       path: "/store",
     },
-    {
+    ...(enableSupermarket ? [{
       name: <ShoppingBasket className="h-5 w-5" />,
       title: "Supermarket",
       path: "/supermarket",
-    },
+    }] : []),
     {
       name: <MessageCircle className="h-5 w-5" />,
       title: "Pharmacist",
@@ -47,4 +48,5 @@ export default {Links : [
       path: "/account",
     },
   ]
-}
+
+export default { Links: links }

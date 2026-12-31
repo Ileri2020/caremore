@@ -6,6 +6,7 @@ import { useAppContext } from "./useAppContext";
 import { toast } from "sonner";
 import { usePathname } from "next/navigation";
 import { getProductImageSource } from "@/lib/product-image";
+import { enableSupermarket } from "@/data/env";
 
 //import type { CartItem } from "~/ui/components/cart";
 
@@ -43,7 +44,9 @@ const loadCartFromStorage = (): CartItem[] => {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
-      return parsed as CartItem[];
+      return (enableSupermarket
+        ? parsed
+        : parsed.filter((item) => (item as CartItem)?.storeType !== "SUPERMARKET")) as CartItem[];
     }
   } catch (err) {
     console.error("Failed to load cart:", err);
@@ -94,6 +97,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
           for (const cartItem of cart.products || []) {
             const product = cartItem.product;
             if (!product || !Number.isFinite(product.price) || cartItem.quantity < 1) continue;
+            if (!enableSupermarket && product.storeType === "SUPERMARKET") continue;
 
             const existingIndex = nextItems.findIndex(
               (item) => item.id === product.id && !item.bulkPriceId,
@@ -115,6 +119,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
                   category: product.category?.name,
                   images: product.images,
                   thumbnailUrls: product.thumbnailUrls,
+                  storeType: product.storeType,
                   img: getProductImageSource(product, product.images?.[0]),
                 },
               ];
@@ -182,6 +187,10 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   const addItem = React.useCallback(
     (newItem: Omit<CartItem, "quantity">, qty = 1) => {
       if (qty <= 0) return;
+      if (!enableSupermarket && newItem.storeType === "SUPERMARKET") {
+        toast.error("Supermarket products cannot currently be added to your cart.");
+        return;
+      }
       setItems((prev) => {
         const existing = prev.find((i) => i.id === newItem.id && i.bulkPriceId === newItem.bulkPriceId);
         if (existing) {

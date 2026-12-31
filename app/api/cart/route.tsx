@@ -1,6 +1,7 @@
 "use server"
 import { NextRequest } from 'next/server';
 import { prisma } from "@/lib/prisma";
+import { enableSupermarket } from "@/data/env";
 import bcrypt from 'bcrypt';
 
 
@@ -96,6 +97,19 @@ export async function POST(req: NextRequest) {
 
   
   try {
+    if (!enableSupermarket) {
+      const requestedProducts = await prisma.product.findMany({
+        where: { id: { in: cartItems.map((item) => item.productId) } },
+        select: { storeType: true },
+      });
+      if (requestedProducts.some((product) => product.storeType === "SUPERMARKET")) {
+        return new Response(JSON.stringify({ error: "Supermarket products cannot currently be added to your cart." }), {
+          status: 403,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const data = body;
 
     console.log("form body:", data)

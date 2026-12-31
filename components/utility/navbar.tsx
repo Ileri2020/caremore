@@ -11,7 +11,7 @@ import {
   AiOutlineContacts,
 } from "react-icons/ai";
 import { Advert } from "@/components/myComponents/subs";
-import { name } from "@/data/env";
+import { enableSupermarket, name } from "@/data/env";
 import { AppLogo } from "@/components/myComponents/subs/AppLogo";
 import { Cart } from "../myComponents/subs/cart";
 import { GlobalSearch } from "../myComponents/subs/GlobalSearch";
@@ -28,8 +28,9 @@ const Navbar = (): JSX.Element => {
   const { data: session, status, update } = useSession();
   const pathname = usePathname();
   const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses");
-  const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
-  const searchStoreType = pathname.startsWith("/supermarket") ? "SUPERMARKET" : "PHARMACY";
+  const isSupermarketPath = pathname === "/supermarket" || pathname.startsWith("/supermarket/");
+  const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || (enableSupermarket && isSupermarketPath);
+  const searchStoreType = enableSupermarket && isSupermarketPath ? "SUPERMARKET" : "PHARMACY";
   const accountImage = session?.user?.avatarUrl || session?.user?.image || user?.avatarUrl || user?.image;
   const showAccountAvatar = status === "authenticated" && user?.id !== "nil" && typeof accountImage === "string" && accountImage.trim().length > 0;
   const brandWord = name.split(" ")[0] || name;

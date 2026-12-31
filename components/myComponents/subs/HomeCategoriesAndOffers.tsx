@@ -29,7 +29,7 @@ import CategoryForm from "@/prisma/forms/CategoryForm";
 import FeaturedProductForm from "@/prisma/forms/FeaturedProductForm";
 import { ProductCard } from "./productCard";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
-import { appLogoUrl } from "@/data/env";
+import { appLogoUrl, enableSupermarket as supermarketEnabled } from "@/data/env";
 import { getProductPrice } from "@/lib/stock-pricing";
 import { getProductImageUrls } from "@/lib/product-image";
 
@@ -159,7 +159,7 @@ const CategoryCard = ({
   );
 };
 
-export function HomeCategoriesSection() {
+export function HomeCategoriesSection({ enableSupermarket = true }: { enableSupermarket?: boolean }) {
   const { user } = useAppContext();
   const [pharmacyCategories, setPharmacyCategories] = useState<any[]>([]);
   const [supermarketCategories, setSupermarketCategories] = useState<any[]>([]);
@@ -174,7 +174,7 @@ export function HomeCategoriesSection() {
     try {
       const [pharmacyCats, supermarketCats] = await Promise.all([
         getCategories("PHARMACY"),
-        getCategories("SUPERMARKET"),
+        enableSupermarket ? getCategories("SUPERMARKET") : Promise.resolve([]),
       ]);
       const visibleCategories = (cats: any[]) =>
         isAdmin ? cats : cats.filter((category) => category.productCount > 0);
@@ -183,7 +183,7 @@ export function HomeCategoriesSection() {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [enableSupermarket, isAdmin]);
 
   useEffect(() => {
     fetchCategories();
@@ -192,7 +192,7 @@ export function HomeCategoriesSection() {
   const initialPharmacyCategories = pharmacyCategories.slice(0, 20);
   const initialSupermarketCategories = supermarketCategories.slice(0, 20);
   const hasMoreCategories =
-    pharmacyCategories.length > 20 || supermarketCategories.length > 20;
+    pharmacyCategories.length > 20 || (enableSupermarket && supermarketCategories.length > 20);
 
   return (
     <section className="relative overflow-hidden bg-muted/30 py-10 md:py-14">
@@ -238,7 +238,7 @@ export function HomeCategoriesSection() {
           <div className="mt-6 space-y-8">
             {[
               { title: "Pharmacy Categories", categories: pharmacyCategories },
-              { title: "Supermarket Categories", categories: supermarketCategories },
+              ...(enableSupermarket ? [{ title: "Supermarket Categories", categories: supermarketCategories }] : []),
             ].map(({ title, categories: storeCategories }) => (
               storeCategories.length > 0 && (
                 <section key={title} aria-label={title}>
@@ -286,7 +286,7 @@ export function HomeCategoriesSection() {
                 </section>
               )}
 
-              {supermarketCategories.length > 0 && (
+              {enableSupermarket && supermarketCategories.length > 0 && (
                 <section aria-label="Supermarket Categories" className="space-y-3">
                   <h3 className="text-lg font-semibold text-foreground">Supermarket Categories</h3>
                   <Carousel
@@ -341,6 +341,7 @@ export function HomeOffersSection() {
       const mappedFeatured = Array.isArray(featData)
         ? featData
             .filter((item: any) => item?.product)
+            .filter((item: any) => supermarketEnabled || item.product.storeType !== "SUPERMARKET")
             .map((item: any) => ({
               ...item.product,
               categoryName: item.product.category?.name || "Featured Offer",
@@ -358,7 +359,7 @@ export function HomeOffersSection() {
         ].filter((category: any) => category?.id);
         const categoryProducts = await Promise.all(productCategories.map(async (category: any) => {
           const response = await fetch(
-            `/api/dbhandler?model=product&categoryId=${encodeURIComponent(category.id)}&requirePrice=true&requireImages=true&minimal=true&limit=1`
+            `/api/dbhandler?model=product&storeType=PHARMACY&categoryId=${encodeURIComponent(category.id)}&requirePrice=true&requireImages=true&minimal=true&limit=1`
           );
           const products = await response.json();
           return Array.isArray(products) ? products[0] : null;
@@ -375,7 +376,7 @@ export function HomeOffersSection() {
 
       let baseOffers = mappedFeatured;
       if (baseOffers.length === 0) {
-        const fallbackRes = await fetch("/api/dbhandler?model=product&minimal=true&limit=12");
+        const fallbackRes = await fetch("/api/dbhandler?model=product&storeType=PHARMACY&minimal=true&limit=12");
         const fallbackData = await fallbackRes.json();
         baseOffers = Array.isArray(fallbackData)
           ? fallbackData.map((p: any) => ({
