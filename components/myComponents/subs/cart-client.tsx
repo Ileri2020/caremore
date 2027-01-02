@@ -938,6 +938,9 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                     throw new Error(confirmation.data.message || "Payment could not be verified.");
                   }
                   toast.success("Payment verified and order marked as paid.");
+                  if (confirmation.data.pharmacyNotified === false) {
+                    toast.warning("Payment was confirmed, but the pharmacy notification email could not be sent.");
+                  }
                 } catch (error) {
                   console.error('Payment confirmation failed:', error);
                   toast.error('Payment could not be verified. Your cart is preserved; contact the pharmacy before retrying.');

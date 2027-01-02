@@ -120,6 +120,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      let pharmacyNotified: boolean | undefined;
       if (isVerified) {
         const payment = await prisma.payment.findUnique({ 
           where: { tx_ref: confirm_tx_ref },
@@ -209,6 +210,21 @@ export async function POST(req: NextRequest) {
             }
           }
 
+          if (method === "monnify") {
+            const adminEmail = process.env.GOOGLE_EMAIL ?? 'adepojuololade2020@gmail.com';
+            const notification = await sendOrderNotification(adminEmail, {
+              status: "paid",
+              tx_ref: confirm_tx_ref,
+              amount: payment.amount,
+              method: "Monnify",
+              payeeName: payment.cart.user?.name || "Customer",
+            });
+            pharmacyNotified = Boolean(notification);
+            if (!pharmacyNotified) {
+              console.error(`Pharmacy notification email failed for Monnify payment ${confirm_tx_ref}.`);
+            }
+          }
+
           // Send confirmation email to user
           if (payment.cart.user?.email) {
             await sendPaymentConfirmationEmail(payment.cart.user.email, {
@@ -222,7 +238,11 @@ export async function POST(req: NextRequest) {
             });
           }
 
-          return NextResponse.json({ success: true, message: "Payment confirmed" });
+          return NextResponse.json({
+            success: true,
+            message: "Payment confirmed",
+            pharmacyNotified: method === "monnify" ? pharmacyNotified === true : undefined,
+          });
         }
       }
       
