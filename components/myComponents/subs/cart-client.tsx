@@ -10,7 +10,6 @@ import {
   Loader2, 
   CreditCard, 
   Landmark, 
-  LayoutList,
   MapPin,
   LocateFixed,
   Search,
@@ -220,10 +219,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     });
   }, [items, selectedAddressId, withDelivery, appliedCoupon?.code, discountAmountRounded, deliveryFeeRounded]);
 
-  const isCartUnchanged = savedCartMeta?.snapshot === currentCartSnapshot;
-  const hasSavedCart = Boolean(savedCartMeta?.cartId);
-  const showCheckoutButton = items.length > 0 && (!hasSavedCart || !isCartUnchanged);
-  const showPaymentButtons = items.length > 0 && hasSavedCart && isCartUnchanged;
+  const showPaymentButtons = items.length > 0;
   const hasUnpricedProduct = items.some((item: any) => {
     if (item.isSpecial || item.id?.startsWith("special-")) return false;
     const price = Number(item.price);
@@ -792,17 +788,6 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
           )}
           {user?.id !== 'nil' && !isCheckingOut && (
             <div className="space-y-2">
-              {showCheckoutButton && (
-                <Button 
-                  className="w-full h-11 rounded-xl font-black shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all gap-2"
-                  disabled={(withDelivery && (!selectedAddressId || isQuotingDelivery || !!deliveryQuoteError)) || !termsAccepted || hasUnpricedProduct}
-                  onClick={() => handlePaymentMethod(null)}
-                >
-                    <LayoutList className="w-4 h-4" />
-                    Checkout
-                </Button>
-              )}
-
               {showPaymentButtons && (
                 <>
                   <div className="grid grid-cols-2 gap-2">
@@ -832,7 +817,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
 
               {showPaymentButtons && (
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs font-black text-primary">
-                  Cart saved. Use a payment option to complete your order.
+                  Choose a payment option to complete your order.
                 </div>
               )}
             </div>

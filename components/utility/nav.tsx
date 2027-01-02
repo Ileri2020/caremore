@@ -29,25 +29,15 @@ const inventoryLinks = [
   { path: "/staff/orders", name: "Orders", title: "Active orders" },
   { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity" },
   { path: "/staff", name: "Staff signup", title: "Register a customer" },
-  { path: "/sales/all", name: "All sales", title: "All sales" },
   { path: "/inventory/analytics", name: "Analytics", title: "Inventory analytics" },
-  { path: "/stock/all", name: "All stock", title: "All stock" },
 ]
 const staffWorkspaceLinks = [
   { path: "/staff/orders", name: "Orders", title: "Active orders" },
   { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity" },
 ]
 
-const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard" }
-const adminDatabaseMigrationLink = { path: "/admin/database-migration", name: "Database migration", title: "Database migration" }
 const adminImageReviewLink = { path: "/admin/image-review", name: "Image review", title: "Supermarket image review" }
 const adminPageLink = { path: "/admin", name: "Admin", title: "Admin dashboard" }
-const adminAnalyticsLinks = [
-  { path: "/inventory/analytics", name: "Inventory analytics", title: "Inventory analytics" },
-  adminDashboardLink,
-  adminDatabaseMigrationLink,
-  adminImageReviewLink,
-]
 
 const Nav = () => {
   const { data: session } = useSession();
@@ -57,8 +47,8 @@ const Nav = () => {
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
   const navigationLinks = inventoryMode
-    ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
-    : [...Links.Links.filter((link) => enableSupermarket || link.path !== "/supermarket"), ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
+    ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminPageLink] : [])]
+    : [...Links.Links.filter((link) => enableSupermarket || link.path !== "/supermarket"), ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [adminImageReviewLink, adminPageLink] : [])]
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
   const overflowLinks = navigationLinks.slice(maxVisibleLinks)
